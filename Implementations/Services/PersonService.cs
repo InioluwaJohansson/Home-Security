@@ -279,9 +279,18 @@ public class PersonService : IPersonService
     }
     public async Task<BaseResponse> Delete(int id, int personId)
     {
+        var basePerson = await _personRepo.GetById(personId);
         var person = await _personRepo.GetById(id);
-        if (person != null)
+        if (person != null && basePerson != null)
         {
+            if(person.User.UserRole.Role == Role.Owner && person.CreatedOn < basePerson.CreatedOn)
+            {
+                return new BaseResponse()
+                {
+                  Status = false,
+                  Message = "Unable to delete Higher Level Owner"
+                };
+            }
             person.IsDeleted = true;
             foreach (var contactDetail in person.PersonDetails.ContactDetails)
             {

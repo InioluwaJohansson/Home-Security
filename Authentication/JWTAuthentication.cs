@@ -220,11 +220,18 @@ public class JWTAuthentication : Controller, IJWTAuthentication
     }
     public async Task RefreshBrowserId(CancellationToken cancellationToken)
     {
-        while (!cancellationToken.IsCancellationRequested)
+        while (true)
         {
-            _authCache._browserCache.RemoveAll(x => x.ExpiryTime < DateTime.UtcNow);
-        }
+            var data = _authCache._browserCache.Where(x => x.ExpiryTime < DateTime.UtcNow);
+            if(data != null)
+            {
+                foreach (var item in data)
+                {
+                    _authCache._browserCache.Remove(item);
+                }
+            }
         await Task.Delay(TimeSpan.FromMinutes(3), cancellationToken);
+        }
     }
 }
 public static class ClaimsPrincipalExtensions
