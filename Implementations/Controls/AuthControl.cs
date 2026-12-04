@@ -341,7 +341,7 @@ public class AuthControl : IAuthControl
         //based is role of last locked user
         //quote is role of user trying to unlock it
         //if (quote <= based) return true;
-        if (quote == Role.Owner || based == Role.Owner) return true;
+        if (quote == Role.Owner) return true;
 
         else if ((based == Role.Child || based == Role.Relative || based == Role.Visitor) && (quote == Role.Owner || quote == Role.Wife)) return true;
 

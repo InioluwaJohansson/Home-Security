@@ -222,15 +222,12 @@ public class JWTAuthentication : Controller, IJWTAuthentication
     {
         while (true)
         {
-            var data = _authCache._browserCache.Where(x => x.ExpiryTime < DateTime.UtcNow);
+            var data = _authCache._browserCache.Where(x => x.ExpiryTime < DateTime.UtcNow).ToList();
             if(data != null)
             {
-                foreach (var item in data)
-                {
-                    _authCache._browserCache.Remove(item);
-                }
+                _authCache._browserCache.RemoveAll(x => x.ExpiryTime < DateTime.UtcNow);
             }
-        await Task.Delay(TimeSpan.FromMinutes(3), cancellationToken);
+            await Task.Delay(TimeSpan.FromMinutes(3), cancellationToken);
         }
     }
 }
