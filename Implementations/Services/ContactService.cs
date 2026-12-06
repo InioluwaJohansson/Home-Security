@@ -10,12 +10,14 @@ public class ContactService : IContactService
     IContactRepo _contactRepo;
     IAddressRepo _addressRepo;
     IContactDetailsRepo _contactDetailsRepo;
+    IFileService _fileService;
     IRealtimeNotificationService _realTime;
-    public ContactService(IContactRepo contactRepo, IAddressRepo addressRepo, IContactDetailsRepo contactDetailsRepo, IRealtimeNotificationService realTime)
+    public ContactService(IContactRepo contactRepo, IAddressRepo addressRepo, IContactDetailsRepo contactDetailsRepo, IFileService fileService, IRealtimeNotificationService realTime)
     {
         _contactRepo = contactRepo;
         _addressRepo = addressRepo;
         _contactDetailsRepo = contactDetailsRepo;
+        _fileService = fileService;
         _realTime = realTime;
     }
     public async Task<BaseResponse> CreateContact(CreateContactDto createContactDto)
@@ -29,7 +31,7 @@ public class ContactService : IContactService
                 LastName = createContactDto.LastName,
                 ContactCategoryId = createContactDto.ContactCategory,
                 Gender = createContactDto.Gender,
-                ImageUrl = await GetImageUrl(createContactDto.ImageUrl) ?? null,
+                ImageUrl = await GetImageUrl(createContactDto.ImageUrl, createContactDto.personId) ?? null,
             };
             contact = await _contactRepo.Create(contact);
             foreach (var contactDetail in createContactDto.ContactDetails)
@@ -89,7 +91,7 @@ public class ContactService : IContactService
         {
             contact.FirstName = updateContactDto.FirstName ?? contact.FirstName;
             contact.LastName = updateContactDto.LastName ?? contact.LastName;
-            contact.ImageUrl = await GetImageUrl(updateContactDto.ImageUrl) ?? contact.ImageUrl;
+            contact.ImageUrl = await GetImageUrl(updateContactDto.ImageUrl, updateContactDto.personId) ?? contact.ImageUrl;
             contact.Gender = updateContactDto.Gender;
             contact.LastModifiedOn = DateTime.UtcNow;
             contact.LastModifiedBy = updateContactDto.personId;
@@ -377,7 +379,7 @@ public class ContactService : IContactService
             Message = "Unable To Delete Contact Detail!"
         };
     }
-    public async Task<string> GetImageUrl(string file){
+    public async Task<string> GetImageUrl(string file, int personId){
         if (file == null || file.Length == 0 || string.IsNullOrWhiteSpace(file) || file == "")
             return null;
         string extension = ".bin";
@@ -410,7 +412,14 @@ public class ContactService : IContactService
         var uniqueFileName = $"{Guid.NewGuid():N}{extension}";
         var absolutePath = Path.Combine(folderPath, uniqueFileName);
         await File.WriteAllBytesAsync(absolutePath, bytes);
-        return Path.Combine(folderName, uniqueFileName);
+        var createFileData = new CreateFileDto()
+        {
+            FilePath = Path.Combine(folderName, uniqueFileName),
+            ContentType = extension,
+            OriginalName = uniqueFileName,
+        };
+        var fileId = await _fileService.CreateFile(createFileData, personId);
+        return fileId;
     }
     public GetContactDto GetDetails(Contact contact)
     {

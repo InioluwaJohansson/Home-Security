@@ -47,6 +47,7 @@ builder.Services.AddScoped<IContactDetailsRepo, ContactDetailsRepo>();
 builder.Services.AddScoped<IContactRepo, ContactRepo>();
 builder.Services.AddScoped<IDoorRepo, DoorRepo>();
 builder.Services.AddScoped<IExternalRepo, ExternalRepo>();
+builder.Services.AddScoped<IFilesRepo, FilesRepo>();
 builder.Services.AddScoped<IFingerPrintRepo, FingerPrintRepo>();
 builder.Services.AddScoped<IHardwareRepo, HardwareRepo>();
 builder.Services.AddScoped<ILightRepo, LightRepo>();
@@ -68,6 +69,7 @@ builder.Services.AddScoped<IContactCategoryService, ContactCategoryService>();
 builder.Services.AddScoped<IContactService, ContactService>();
 builder.Services.AddScoped<IDoorService, DoorService>();
 builder.Services.AddScoped<IExternalService, ExternalService>();
+builder.Services.AddScoped<IFileService, FileService>();
 builder.Services.AddScoped<IFingerPrintService, FingerPrintService>();
 builder.Services.AddScoped<IHardwareService, HardwareService>();
 builder.Services.AddScoped<ILightService, LightService>();
@@ -271,11 +273,11 @@ catch (Exception ex)
 var storagePath = Path.Combine(Directory.GetCurrentDirectory(), "storage");
 if (!Directory.Exists(storagePath)) Directory.CreateDirectory(storagePath);
 
-app.UseStaticFiles(new StaticFileOptions
-{
-    FileProvider = new PhysicalFileProvider(storagePath),
-    RequestPath = "/storage"
-});
+// app.UseStaticFiles(new StaticFileOptions
+// {
+//     FileProvider = new PhysicalFileProvider(storagePath),
+//     RequestPath = "/storage"
+// });
 
 app.UseForwardedHeaders(new ForwardedHeadersOptions{
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto

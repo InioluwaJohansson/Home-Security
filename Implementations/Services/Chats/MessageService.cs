@@ -4,6 +4,7 @@ using Home_Security.Models.ChatDTO;
 using Home_Security.Entities.Chats;
 using Home_Security.RealTimeServices;
 using Home_Security.Models.DTOs;
+using Home_Security.Interfaces.Services;
 
 namespace Home_Security.Implementations.Services.Chats;
 public class MessageService : IMessageService
@@ -11,12 +12,14 @@ public class MessageService : IMessageService
     private readonly IMessageRepo _messageRepo;
     private readonly IChatRepo _chatRepo;
     private IChatHub _chatHub;
+    private IFileService _fileService;
 
-    public MessageService(IMessageRepo messageRepo, IChatRepo chatRepo, IChatHub chatHub)
+    public MessageService(IMessageRepo messageRepo, IChatRepo chatRepo, IChatHub chatHub, IFileService fileService)
     {
         _messageRepo = messageRepo;
         _chatRepo = chatRepo;
         _chatHub = chatHub;
+        _fileService = fileService;
     }
     public async Task<BaseResponse> SendMessageAsync(SendMessageDto dto, int senderId)
     {
@@ -49,7 +52,7 @@ public class MessageService : IMessageService
             dto.Attachments?.Select(async a => new MessageAttachment
             {
                 FileName = a.FileName,
-                FilePath = await GetAttachmentUrl(a.FilePath, a.Type),
+                FilePath = await GetAttachmentUrl(a.FilePath, a.Type, senderId),
                 ContentType = a.Type.ToString(),
                 FileSize = a.FileSize,
                 ThumbnailPath = a.ThumbnailPath
@@ -197,7 +200,7 @@ public class MessageService : IMessageService
             .ToList() ?? new List<GetMessageAttachmentDto>()
         };
     }
-    public async Task<string> GetAttachmentUrl(IFormFile file, MessageType type)
+    public async Task<string> GetAttachmentUrl(IFormFile file, MessageType type, int personId)
     {
         if (file == null || file.Length == 0)
             return string.Empty;
@@ -218,6 +221,13 @@ public class MessageService : IMessageService
         var absolutePath = Path.Combine(folderPath, uniqueFileName);
         await using var stream = new FileStream(absolutePath, FileMode.Create);
         await file.CopyToAsync(stream);
-        return Path.Combine(folderName, uniqueFileName);
+        var createFileData = new CreateFileDto()
+        {
+            FilePath = Path.Combine(folderName, uniqueFileName),
+            ContentType = extension,
+            OriginalName = uniqueFileName,
+        };
+        var fileId = await _fileService.CreateFile(createFileData, personId);
+        return fileId;
     }
 }

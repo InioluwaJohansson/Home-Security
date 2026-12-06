@@ -15,13 +15,15 @@ public class PersonService : IPersonService
     IUserRepo _userRepo;
     IAddressRepo _addressRepo;
     IContactDetailsRepo _contactDetailsRepo;
+    IFileService _fileService;
     IRealtimeNotificationService _realTime;
-    public PersonService(IPersonRepo personRepo,IUserRepo userRepo,IAddressRepo addressRepo,IContactDetailsRepo contactDetailsRepo, IRealtimeNotificationService realTime)
+    public PersonService(IPersonRepo personRepo,IUserRepo userRepo,IAddressRepo addressRepo,IContactDetailsRepo contactDetailsRepo, IFileService fileService, IRealtimeNotificationService realTime)
     {
         _personRepo = personRepo;
         _userRepo = userRepo;
         _addressRepo = addressRepo;
         _contactDetailsRepo = contactDetailsRepo;
+        _fileService = fileService;
         _realTime = realTime;
     }
     public async Task<BaseResponse> CreatePerson(CreatePersonDto createPersonDto)
@@ -98,7 +100,7 @@ public class PersonService : IPersonService
             person.CameraIds = updatePersonDto.CameraIds ?? person.CameraIds;
             person.PersonDetails.FirstName = updatePersonDto.UpdatePersonDetailsDto.FirstName ?? person.PersonDetails.FirstName;
             person.PersonDetails.LastName = updatePersonDto.UpdatePersonDetailsDto.LastName ?? person.PersonDetails.LastName;
-            person.PersonDetails.ImageUrl = await GetImageUrl(updatePersonDto.UpdatePersonDetailsDto.ImageUrl) ?? person.PersonDetails.ImageUrl ?? null;
+            person.PersonDetails.ImageUrl = await GetImageUrl(updatePersonDto.UpdatePersonDetailsDto.ImageUrl, updatePersonDto.Id) ?? person.PersonDetails.ImageUrl ?? null;
             person.PersonDetails.Age = DateTime.UtcNow.Year - person.PersonDetails.DateOfBirth.Year;
             person.LastModifiedOn = DateTime.UtcNow;
             await _personRepo.Update(person);
@@ -452,7 +454,7 @@ public class PersonService : IPersonService
             Email = contactDetails.Email,
         };
     }
-    public async Task<string> GetImageUrl(string file){
+    public async Task<string> GetImageUrl(string file, int personId){
         if (file == null || file.Length == 0)
             return null;
         if (string.IsNullOrWhiteSpace(file))
@@ -485,6 +487,13 @@ public class PersonService : IPersonService
         var uniqueFileName = $"{Guid.NewGuid():N}{extension}";
         var absolutePath = Path.Combine(folderPath, uniqueFileName);
         await File.WriteAllBytesAsync(absolutePath, bytes);
-        return Path.Combine(folderName, uniqueFileName);
+        var createFileData = new CreateFileDto()
+        {
+            FilePath = Path.Combine(folderName, uniqueFileName),
+            ContentType = extension,
+            OriginalName = uniqueFileName,
+        };
+        var fileId = await _fileService.CreateFile(createFileData, personId);
+        return fileId;
     }
 }

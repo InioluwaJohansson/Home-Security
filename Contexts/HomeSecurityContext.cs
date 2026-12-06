@@ -45,6 +45,9 @@ public class HomeSecurityContext: DbContext
     public DbSet<ContactCategory> ContactCategory { get; set; }
     public DbSet<ContactDetails> ContactDetails { get; set; }
 
+    //Files
+    public DbSet<Files> Files { get; set; }
+
     //Token
     public DbSet<Token> Tokens { get; set; }
 

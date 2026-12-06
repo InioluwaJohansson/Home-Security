@@ -4,20 +4,22 @@ using Home_Security.Models.ChatDTO;
 using Home_Security.Entities.Chats;
 using Home_Security.Models.DTOs;
 using Home_Security.RealTimeServices;
+using Home_Security.Interfaces.Services;
 
 namespace Home_Security.Implementations.Services.Chats;
 public class ChatService : IChatService
 {
     private readonly IChatRepo _chatRepo;
     private IChatHub _chatHub;
-    public ChatService(IChatRepo chatRepo, IChatHub chatHub)
+    private IFileService _fileService;
+    public ChatService(IChatRepo chatRepo, IChatHub chatHub, FileService fileService)
     {
         _chatRepo = chatRepo;
         _chatHub = chatHub;
+        _fileService = fileService;
     }
     public async Task<ChatDto> CreateDirectChatAsync(int recipientPersonId, int currentPersonId)
     {
-
         var existingChat = await _chatRepo.GetDirectChatAsync(currentPersonId, recipientPersonId);
         if (existingChat != null)
             return MapToDto(existingChat);
@@ -49,7 +51,7 @@ public class ChatService : IChatService
             IsGroup = true,
             Name = dto.Name,
             Description = dto.Description,
-            ImageUrl = await GetImageUrl(dto.ImageUrl) ?? null,
+            ImageUrl = await GetImageUrl(dto.ImageUrl, currentPersonId) ?? null,
             CreatedByPersonId = currentPersonId,
             Participants = dto.ParticipantPersonIds.Append(currentPersonId).Distinct()
             .Select(x => new ChatParticipant
@@ -109,7 +111,7 @@ public class ChatService : IChatService
         }
         chat.Name = dto.Name ?? chat.Name;
         chat.Description = dto.Description ?? chat.Description;
-        if (dto.ImageUrl != null)   chat.ImageUrl = await GetImageUrl(dto.ImageUrl) ?? chat.ImageUrl;
+        if (dto.ImageUrl != null)   chat.ImageUrl = await GetImageUrl(dto.ImageUrl, currentPersonId) ?? chat.ImageUrl;
         await _chatRepo.Update(chat);
         await _chatHub.UpdateChat("GroupChatUpdated", chat.Id, MapToDto(chat));
         return new BaseResponse()
@@ -323,7 +325,7 @@ public class ChatService : IChatService
             UnreadCount = 0
         };
     }
-    public async Task<string> GetImageUrl(string file){
+    public async Task<string> GetImageUrl(string file, int personId){
         if (file == null || file.Length == 0)
             return string.Empty;
         if (string.IsNullOrWhiteSpace(file))
@@ -356,6 +358,13 @@ public class ChatService : IChatService
         var uniqueFileName = $"{Guid.NewGuid():N}{extension}";
         var absolutePath = Path.Combine(folderPath, uniqueFileName);
         await File.WriteAllBytesAsync(absolutePath, bytes);
-        return Path.Combine(folderName, uniqueFileName);
+        var createFileData = new CreateFileDto()
+        {
+            FilePath = Path.Combine(folderName, uniqueFileName),
+            ContentType = extension,
+            OriginalName = uniqueFileName,
+        };
+        var fileId = await _fileService.CreateFile(createFileData, personId);
+        return fileId;
     }
 }
