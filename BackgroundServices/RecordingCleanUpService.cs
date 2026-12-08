@@ -1,6 +1,7 @@
 using Home_Security.Entities;
 using Home_Security.Entities.Identity;
 using Home_Security.Interfaces.Repositories;
+using Home_Security.Interfaces.Services;
 using Home_Security.Models.DTOs;
 using Home_Security.RealTimeServices;
 using Microsoft.Extensions.Hosting;
@@ -9,12 +10,14 @@ public class RecordingCleanUpService : IRecordingCleanUpService
 {
     public IRecordingRepo _recordingRepo;
     public ICameraRepo _cameraRepo;
+    private IFileService _fileService;
     public IRealtimeNotificationService _realtimeNotificationService;
     IConfiguration _config;
-    public RecordingCleanUpService(IRecordingRepo recordingRepo, ICameraRepo cameraRepo, IRealtimeNotificationService realtimeNotificationService, IConfiguration config)
+    public RecordingCleanUpService(IRecordingRepo recordingRepo, ICameraRepo cameraRepo, IFileService fileService, IRealtimeNotificationService realtimeNotificationService, IConfiguration config)
     {
         _recordingRepo = recordingRepo;
         _cameraRepo = cameraRepo;
+        _fileService = fileService;
         _realtimeNotificationService = realtimeNotificationService;
         _config = config.GetSection("FFMpeg");
     }
@@ -117,11 +120,17 @@ public class RecordingCleanUpService : IRecordingCleanUpService
                 {
                     startTime = info.CreationTimeUtc;
                 }
+                var createFileData = new CreateFileDto()
+                {
+                    FilePath = Path.Combine(camera.RecordingPath, info.Name),
+                    ContentType = ".mp4",
+                    OriginalName = info.Name,
+                };
                 var recording = new Recording
                 {
                     CameraId = camera.Id,
                     FileName = info.Name,
-                    FilePath = Path.Combine(camera.RecordingPath, info.Name),
+                    FilePath = await _fileService.CreateFile(createFileData, 0),
                     StartTime = startTime,
                     EndTime = startTime.AddMinutes(Double.Parse(_config["RecordingTimeMinutes"])), // Because segment time = 10 mins
                     CreatedOn = DateTime.UtcNow,
