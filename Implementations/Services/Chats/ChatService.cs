@@ -12,7 +12,7 @@ public class ChatService : IChatService
     private readonly IChatRepo _chatRepo;
     private IChatHub _chatHub;
     private IFileService _fileService;
-    public ChatService(IChatRepo chatRepo, IChatHub chatHub, FileService fileService)
+    public ChatService(IChatRepo chatRepo, IChatHub chatHub, IFileService fileService)
     {
         _chatRepo = chatRepo;
         _chatHub = chatHub;

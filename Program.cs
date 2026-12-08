@@ -35,6 +35,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using System.Text;
 using Home_Security.Middleware;
 using Microsoft.AspNetCore.Authorization;
+using Home_Security.Resolves;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -118,6 +119,10 @@ builder.Services.AddScoped<ICallRepo, CallRepo>();
 builder.Services.AddScoped<ICallControl, CallControl>();
 builder.Services.AddScoped<ICallService, CallService>();
 
+builder.Services.AddScoped<IMessageAttachmentRepo, MessageAttachmentRepo>();
+builder.Services.AddScoped<IPersonDetailsRepo, PersonDetailsRepo>();
+builder.Services.AddScoped<IResolveProfileChatMessages, ResolveProfileChatMessages>();
+
 builder.Services.AddSingleton<IAuthCache, AuthCache>();
 
 builder.Services.AddScoped<IJWTAuthentication, JWTAuthentication>();
@@ -152,6 +157,7 @@ builder.Services.AddHostedService<RecordingCleanUpBackgroundService>();
 builder.Services.AddHostedService<UtilitiesBackgroundService>();
 builder.Services.AddHostedService<UtilitiesCheckBackgroundService>();
 builder.Services.AddHostedService<BrowserIdRefreshService>();
+builder.Services.AddHostedService<ResolvesService>();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddEndpointsApiExplorer();

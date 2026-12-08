@@ -26,7 +26,7 @@ public class FileService : IFileService
         {
             var file = new Files()
             {
-                FileId = $"FILE{Guid.NewGuid().ToString().Replace("-", "").Substring(0, 40).ToUpper()}",
+                FileId = $"FILE{Guid.NewGuid().ToString().Replace("-", "").Substring(0, 30).ToUpper()}",
                 FilePath = createFileDto.FilePath,
                 ContentType = createFileDto.ContentType,
                 OriginalName = createFileDto.OriginalName,

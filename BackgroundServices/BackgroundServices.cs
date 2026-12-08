@@ -10,6 +10,7 @@ using Home_Security.Interfaces.Services.Calls;
 using Home_Security.Models.DTOs;
 using Home_Security.Models.Enums;
 using Home_Security.RealTimeServices;
+using Home_Security.Resolves;
 using Home_Security.StartUp;
 using Home_Security.Streaming;
 using Microsoft.EntityFrameworkCore;
@@ -223,5 +224,21 @@ public class BrowserIdRefreshService  : BackgroundService
         using var scope = _scopeFactory.CreateScope();
         var jwtBrowserRefresh = scope.ServiceProvider.GetRequiredService<IJWTAuthentication>();
         await jwtBrowserRefresh.RefreshBrowserId(stoppingToken);
+    }
+}
+
+
+
+public class ResolvesService : BackgroundService
+{
+    private readonly IServiceScopeFactory _scopeFactory;
+    public ResolvesService (IServiceScopeFactory scopeFactory)
+    {
+        _scopeFactory = scopeFactory;
+    }
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var resolveService = scope.ServiceProvider.GetRequiredService<IResolveProfileChatMessages>();
     }
 }
