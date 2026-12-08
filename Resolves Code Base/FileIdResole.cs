@@ -112,9 +112,7 @@ public class ResolveProfileChatMessages : IResolveProfileChatMessages
                 await _messageRepo.Update(ath);
             }
         }
-
         var chats = await _chatRepo.GetByExpression(x => x.ImageUrl != null);
-
         if (chats != null)
         {
             foreach (var chat in chats)
@@ -163,9 +161,7 @@ public class ResolveProfileChatMessages : IResolveProfileChatMessages
                         ? Path.GetFileName(recording.FilePath)
                         : recording.FileName
                 };
-
                 var url = await _fileService.CreateFile(file, recording.CreatedBy);
-
                 recording.FilePath = url;
                 await _recordingRepo.Update(recording);
             }

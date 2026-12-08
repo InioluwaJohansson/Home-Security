@@ -44,17 +44,30 @@ public class FileService : IFileService
     public async Task<FileData?> GetFile(string fileId)
     {
         var file = await _filesRepo.Get(x => x.FileId == fileId && !x.IsDeleted);
-        if (file == null || string.IsNullOrWhiteSpace(file.FilePath)) return null;
-        if (Path.IsPathRooted(file.FilePath)) return null;
-        var fullPath = Path.GetFullPath(Path.Combine(_storagePath, file.FilePath));
-        var rootPath = _storagePath.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        if (!fullPath.StartsWith(rootPath,StringComparison.OrdinalIgnoreCase)) return null;
-        if (!File.Exists(fullPath)) return null;
-        var contentType = !string.IsNullOrWhiteSpace(file.ContentType) ? file.ContentType: _contentTypeProvider.TryGetContentType(fullPath, out var type)? type : "application/octet-stream";
-        return new FileData
+        if (file == null || string.IsNullOrWhiteSpace(file.FilePath))
+            return null;
+        try
         {
-            Content = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read),
-            ContentType = contentType
-        };
+            var rootPath = Path.GetFullPath(_storagePath);
+            var relativePath = file.FilePath.Replace('\\',Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+            if (Path.IsPathRooted(relativePath))
+                return null;
+            var fullPath = Path.GetFullPath(Path.Combine(rootPath, relativePath));
+            var rootPrefix = rootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (!fullPath.StartsWith(rootPrefix, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                return null;
+            if (!File.Exists(fullPath))
+                return null;
+            var contentType = _contentTypeProvider.TryGetContentType(fullPath, out var detectedType)? detectedType : "application/octet-stream";
+            return new FileData
+            {
+                Content = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous | FileOptions.SequentialScan),
+                ContentType = contentType
+            };
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+        {
+            return null;
+        }
     }
 }

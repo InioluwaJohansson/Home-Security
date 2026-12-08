@@ -20,7 +20,7 @@ public class FilesController : ControllerBase
         _jwtAuthentication = jwtAuthentication;
     }
     [Authorize]
-    [HttpGet]
+    [HttpGet("GetFile")]
     public async Task<IActionResult> GetFile(string filePath)
     {
         var user = await _jwtAuthentication.GetUserFromToken(Request);
@@ -33,9 +33,10 @@ public class FilesController : ControllerBase
         return PhysicalFile(fullPath, "application/octet-stream", enableRangeProcessing: true);
     }
     [Authorize]
-    [HttpGet]
+    [HttpGet("GetFileData")]
     public async Task<IActionResult> GetFileData(string fileId)
     {
+        Console.WriteLine("FILE ID: " + fileId);
         var user = await _jwtAuthentication.GetUserFromToken(Request);
         if (user == null) return Unauthorized("Unauthorized Action");
         var fileData = await _filesService.GetFile(fileId);
