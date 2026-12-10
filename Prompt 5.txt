@@ -6,4 +6,5 @@ curl -X 'GET'
 
 
 
-Each time a recording is deleted,the file should be deleted in the file table so a deleted file method is required. 
+Each time a recording is deleted,the file should be deleted in the file table so a deleted file method is required.
+in the recording clean up service, the file deletion has to go through the file service since it's the filter service that holds the actual file path
