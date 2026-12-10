@@ -27,7 +27,7 @@ public class RecordingCleanUpService : IRecordingCleanUpService
         {
             try
             {
-                CleanupOldRecordings();
+                await CleanupOldRecordings();
                 CleanUpOldHls();
             }
             catch{}
@@ -49,24 +49,21 @@ public class RecordingCleanUpService : IRecordingCleanUpService
             await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
         }
     }
-    private void CleanupOldRecordings()
+    private async Task CleanupOldRecordings()
     {
-        var basePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
-        var recordingsFolderPath = Path.Combine(basePath, "storage", "Cameras", "Recordings");
-        if (!Directory.Exists(recordingsFolderPath))
-            return;
-        var cameraFolders = Directory.GetDirectories(recordingsFolderPath);
-        foreach (var folder in cameraFolders)
-        {
-            var files = Directory.GetFiles(folder, "*.mp4");
-            foreach (var file in files)
+        var recordings = await _recordingRepo.GetByExpression(x => x.CreatedOn < DateTime.UtcNow.AddDays(-Double.Parse(_config["RecordingCleanUpTimeDays"])));
+        if(recordings != null){
+            foreach (var recording in recordings)
             {
-                try
+                await _fileService.DeleteFile(recording.FilePath);
+                await _recordingRepo.Delete(recording);
+                await _realtimeNotificationService.NotifyAll("RecordingDeleted", new List<Role> { Role.Owner, Role.Wife, Role.Child },
+                new
                 {
-                    var creationTime = File.GetCreationTimeUtc(file);
-                    if (creationTime < DateTime.UtcNow.AddDays(-Double.Parse(_config["RecordingCleanUpTimeDays"]))) File.Delete(file);
-                }
-                catch{}
+                    CameraId = recording.CameraId,
+                    RecordingId = recording.Id,
+                    FileName = recording.FileName
+                });
             }
         }
     }

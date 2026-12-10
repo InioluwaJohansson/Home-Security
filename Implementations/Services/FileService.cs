@@ -70,4 +70,32 @@ public class FileService : IFileService
             return null;
         }
     }
+    public async Task<bool> DeleteFile(string fileId)
+    {
+        var file = await _filesRepo.Get(x => x.FileId == fileId && !x.IsDeleted);
+        if (file == null || string.IsNullOrWhiteSpace(file.FilePath))
+            return false;
+        try
+        {
+            var rootPath = Path.GetFullPath(_storagePath);
+            var relativePath = file.FilePath.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+            if (Path.IsPathRooted(relativePath))
+                return false;
+            var fullPath = Path.GetFullPath(Path.Combine(rootPath, relativePath));
+            var rootPrefix = rootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (!fullPath.StartsWith(rootPrefix, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                return false;
+            if (!File.Exists(fullPath))
+                return false;
+            File.Delete(fullPath);
+            file.IsDeleted = true;
+            file.LastModifiedOn = DateTime.UtcNow;
+            await _filesRepo.Update(file);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+        {
+            return false;
+        }
+    }
 }
