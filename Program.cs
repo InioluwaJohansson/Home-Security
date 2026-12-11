@@ -276,13 +276,13 @@ catch (Exception ex)
 {
     Console.WriteLine($"Startup DB init failed: {ex.Message}");
 }
-var storagePath = Path.Combine(AppContext.BaseDirectory, "storage\\Cameras\\hls");
+var storagePath = Path.Combine(AppContext.BaseDirectory, "storage");
 if (!Directory.Exists(storagePath)) Directory.CreateDirectory(storagePath);
-app.UseStaticFiles(new StaticFileOptions
-{
-    FileProvider = new PhysicalFileProvider(storagePath),
-    RequestPath = "/storage"
-});
+// app.UseStaticFiles(new StaticFileOptions
+// {
+//     FileProvider = new PhysicalFileProvider(storagePath),
+//     RequestPath = "/storage"
+// });
 
 app.UseForwardedHeaders(new ForwardedHeadersOptions{
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
