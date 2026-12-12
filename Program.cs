@@ -144,7 +144,10 @@ builder.Services.AddScoped<IEncryptionService, EncryptionService>();
 
 builder.Services.AddScoped<IStartUpService, StartUpService>();
 
+builder.Services.AddSingleton<IGeoLocationService, GeoLocationService>();
+
 builder.Services.AddHostedService<StartupInitializer>();
+builder.Services.AddHostedService<ResolvesService>();
 builder.Services.AddHostedService<AuthServices>();
 builder.Services.AddHostedService<BackgroundServices>();
 builder.Services.AddHostedService<CameraStreamingBackgroundService>();
@@ -157,7 +160,6 @@ builder.Services.AddHostedService<RecordingCleanUpBackgroundService>();
 builder.Services.AddHostedService<UtilitiesBackgroundService>();
 builder.Services.AddHostedService<UtilitiesCheckBackgroundService>();
 builder.Services.AddHostedService<BrowserIdRefreshService>();
-builder.Services.AddHostedService<ResolvesService>();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddEndpointsApiExplorer();
@@ -294,6 +296,7 @@ app.UseRouting();
 app.UseRateLimiter();
 app.UseWebSockets();
 app.UseMiddleware<ApiAccessMiddleware>();
+app.UseMiddleware<CountryFilterMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

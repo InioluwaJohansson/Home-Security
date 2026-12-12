@@ -6,8 +6,10 @@ using Home_Security.Models.DTOs;
 using Home_Security.Models.Enums;
 using Home_Security.RealTimeServices;
 using Home_Security.Streaming;
+using Microsoft.AspNetCore.StaticFiles;
 
 namespace Home_Security.Implementations.Services;
+
 public class CameraService : ICameraService
 {
     ICameraRepo _cameraRepo;
@@ -16,7 +18,8 @@ public class CameraService : ICameraService
     IPersonService _personService;
     IMqttService _mqtt;
     ICameraStreamingService _cameraStreamingService;
-    public CameraService(ICameraRepo cameraRepo, IRealtimeNotificationService realtime, IHardwareService hardwareService, IPersonService personService, IMqttService mqtt, ICameraStreamingService cameraStreamingService)
+    
+    public CameraService(ICameraRepo cameraRepo, IRealtimeNotificationService realtime, IHardwareService hardwareService, IPersonService personService, IMqttService mqtt, ICameraStreamingService cameraStreamingService, IWebHostEnvironment environment)
     {
         _cameraRepo = cameraRepo;
         _realtime = realtime;
@@ -28,7 +31,7 @@ public class CameraService : ICameraService
     private string BuildRtspUrl(CreateCameraDto dto)
     {
         Console.WriteLine($"Building RTSP URL for camera: {dto.CameraName}, IP: {dto.IpAddress}, Port: {dto.Port}, StreamPath: {dto.StreamPath}");
-        if(dto.Username == null || dto.Password == null)
+        if (dto.Username == null || dto.Password == null)
             return $"rtsp://{dto.IpAddress}:{dto.Port}/{dto.StreamPath}";
         else return $"rtsp://{dto.Username}:{dto.Password}@{dto.IpAddress}:{dto.Port}/{dto.StreamPath}";
     }
@@ -70,8 +73,8 @@ public class CameraService : ICameraService
             camera.IsStreaming = true;
             camera.LastStreamStart = DateTime.UtcNow;
             var cameraData = GetDetails(await _cameraRepo.Update(camera));
-            if(cameraData.IsHidden){ await _realtime.NotifyAll("CameraCreated", new List<Role> { Role.Owner, Role.Wife }, cameraData);}
-                else await _realtime.NotifyAll("CameraCreated", cameraData);
+            if (cameraData.IsHidden) { await _realtime.NotifyAll("CameraCreated", new List<Role> { Role.Owner, Role.Wife }, cameraData); }
+            else await _realtime.NotifyAll("CameraCreated", cameraData);
             return new BaseResponse
             {
                 Status = true,
@@ -89,18 +92,19 @@ public class CameraService : ICameraService
         if (updateCameraDto != null)
         {
             var camera = await _cameraRepo.Get(x => x.Id == updateCameraDto.Id);
-            if(camera != null){
+            if (camera != null)
+            {
                 camera.IsActive = updateCameraDto.IsActive;
                 camera.LastModifiedBy = personId;
                 camera.LastModifiedOn = DateTime.UtcNow;
                 await _cameraRepo.Update(camera);
-                if(camera.IsHidden){ await _realtime.NotifyAll("CameraUpdated", new List<Role> { Role.Owner, Role.Wife }, GetDetails(camera));}
+                if (camera.IsHidden) { await _realtime.NotifyAll("CameraUpdated", new List<Role> { Role.Owner, Role.Wife }, GetDetails(camera)); }
                 else await _realtime.NotifyAll("CameraUpdated", GetDetails(camera));
                 return new BaseResponse
                 {
                     Status = true,
                     Message = "Camera Updated Successfully!"
-                };                
+                };
             }
         }
         return new BaseResponse
@@ -114,7 +118,8 @@ public class CameraService : ICameraService
         if (updateCameraDto != null)
         {
             var camera = await _cameraRepo.GetCameraById(updateCameraDto.Id);
-            if(camera != null){
+            if (camera != null)
+            {
                 camera.CameraName = updateCameraDto.CameraName ?? camera.CameraName;
                 camera.IsActive = updateCameraDto.IsActive;
                 camera.LastModifiedBy = personId;
@@ -123,7 +128,7 @@ public class CameraService : ICameraService
                 camera.RoomId = updateCameraDto.RoomId ?? camera.RoomId;
                 if (!camera.IsStreaming) camera = await _cameraStreamingService.RestartStream(camera);
                 await _cameraRepo.Update(camera);
-                if(camera.IsHidden){ await _realtime.NotifyAll("CameraUpdated", new List<Role> { Role.Owner, Role.Wife }, GetDetails(camera));}
+                if (camera.IsHidden) { await _realtime.NotifyAll("CameraUpdated", new List<Role> { Role.Owner, Role.Wife }, GetDetails(camera)); }
                 else await _realtime.NotifyAll("CameraUpdated", GetDetails(camera));
                 var hardware = await _hardwareService.GetHardwareName(camera.Id, FacilityType.Camera);
                 if (hardware != null)
@@ -137,13 +142,13 @@ public class CameraService : ICameraService
                         IsLocked = false,
                         IsOpen = false,
                         BrightnessLevel = 0
-                    }); 
+                    });
                 }
                 return new BaseResponse
                 {
                     Status = true,
                     Message = "Camera Updated Successfully!"
-                };                
+                };
             }
         }
         return new BaseResponse
@@ -155,16 +160,17 @@ public class CameraService : ICameraService
     public async Task<BaseResponse> RestartCamera(int Id, int personId)
     {
         var camera = await _cameraRepo.Get(x => x.Id == Id);
-        if(camera != null){
+        if (camera != null)
+        {
             if (camera.IsStreaming) camera = await _cameraStreamingService.RestartStream(camera);
             await _cameraRepo.Update(camera);
-            if(camera.IsHidden){ await _realtime.NotifyAll("CameraUpdated", new List<Role> { Role.Owner, Role.Wife }, GetDetails(camera));}
+            if (camera.IsHidden) { await _realtime.NotifyAll("CameraUpdated", new List<Role> { Role.Owner, Role.Wife }, GetDetails(camera)); }
             else await _realtime.NotifyAll("CameraUpdated", GetDetails(camera));
             return new BaseResponse
             {
                 Status = true,
                 Message = "Camera Restarted Successfully!"
-            };                
+            };
         }
         return new BaseResponse
         {
@@ -296,4 +302,5 @@ public class CameraService : ICameraService
                 }).ToList()
         };
     }
+    
 }

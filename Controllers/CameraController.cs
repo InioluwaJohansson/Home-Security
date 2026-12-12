@@ -3,6 +3,7 @@ using Home_Security.Interfaces.Controls;
 using Home_Security.Models.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.StaticFiles;
 using System.Collections.Generic;
 using System.Security.Claims;
 
@@ -12,10 +13,13 @@ public class CameraController : Controller
 {
     ICameraControl _cameraControl;
     IJWTAuthentication _jwtAuthentication;
-    public CameraController(ICameraControl cameraControl, IJWTAuthentication jwtAuthentication)
+    private readonly IWebHostEnvironment _environment;
+    private readonly FileExtensionContentTypeProvider _contentTypes = new();
+    public CameraController(ICameraControl cameraControl, IJWTAuthentication jwtAuthentication, IWebHostEnvironment environment)
     {
         _cameraControl = cameraControl;
         _jwtAuthentication = jwtAuthentication;
+        _environment = environment;
     }
     [Authorize]
     [HttpPost("CreateCamera")]
@@ -24,7 +28,8 @@ public class CameraController : Controller
         var user = await _jwtAuthentication.GetUserFromToken(Request);
         if (user == null)
             return Unauthorized();
-        var getAuthControlInfoDto = new GetAuthControlInfoDto(){
+        var getAuthControlInfoDto = new GetAuthControlInfoDto()
+        {
             PersonId = user.PersonId,
             AuthorizationCode = user.AuthorizationCode,
         };
@@ -42,7 +47,8 @@ public class CameraController : Controller
         var user = await _jwtAuthentication.GetUserFromToken(Request);
         if (user == null)
             return Unauthorized();
-        var getAuthControlInfoDto = new GetAuthControlInfoDto(){
+        var getAuthControlInfoDto = new GetAuthControlInfoDto()
+        {
             PersonId = user.PersonId,
             AuthorizationCode = user.AuthorizationCode,
         };
@@ -60,7 +66,8 @@ public class CameraController : Controller
         var user = await _jwtAuthentication.GetUserFromToken(Request);
         if (user == null)
             return Unauthorized();
-        var getAuthControlInfoDto = new GetAuthControlInfoDto(){
+        var getAuthControlInfoDto = new GetAuthControlInfoDto()
+        {
             PersonId = user.PersonId,
             AuthorizationCode = user.AuthorizationCode,
         };
@@ -78,7 +85,8 @@ public class CameraController : Controller
         var user = await _jwtAuthentication.GetUserFromToken(Request);
         if (user == null)
             return Unauthorized();
-        var getAuthControlInfoDto = new GetAuthControlInfoDto(){
+        var getAuthControlInfoDto = new GetAuthControlInfoDto()
+        {
             PersonId = user.PersonId,
             AuthorizationCode = user.AuthorizationCode,
         };
@@ -96,7 +104,8 @@ public class CameraController : Controller
         var user = await _jwtAuthentication.GetUserFromToken(Request);
         if (user == null)
             return Unauthorized();
-        var getAuthControlInfoDto = new GetAuthControlInfoDto(){
+        var getAuthControlInfoDto = new GetAuthControlInfoDto()
+        {
             PersonId = user.PersonId,
             AuthorizationCode = user.AuthorizationCode,
         };
@@ -114,7 +123,8 @@ public class CameraController : Controller
         var user = await _jwtAuthentication.GetUserFromToken(Request);
         if (user == null)
             return Unauthorized();
-        var getAuthControlInfoDto = new GetAuthControlInfoDto(){
+        var getAuthControlInfoDto = new GetAuthControlInfoDto()
+        {
             PersonId = user.PersonId,
             AuthorizationCode = user.AuthorizationCode,
         };
@@ -132,7 +142,8 @@ public class CameraController : Controller
         var user = await _jwtAuthentication.GetUserFromToken(Request);
         if (user == null)
             return Unauthorized();
-        var getAuthControlInfoDto = new GetAuthControlInfoDto(){
+        var getAuthControlInfoDto = new GetAuthControlInfoDto()
+        {
             PersonId = user.PersonId,
             AuthorizationCode = user.AuthorizationCode,
         };
@@ -150,7 +161,8 @@ public class CameraController : Controller
         var user = await _jwtAuthentication.GetUserFromToken(Request);
         if (user == null)
             return Unauthorized();
-        var getAuthControlInfoDto = new GetAuthControlInfoDto(){
+        var getAuthControlInfoDto = new GetAuthControlInfoDto()
+        {
             PersonId = user.PersonId,
             AuthorizationCode = user.AuthorizationCode,
         };
@@ -168,7 +180,8 @@ public class CameraController : Controller
         var user = await _jwtAuthentication.GetUserFromToken(Request);
         if (user == null)
             return Unauthorized();
-        var getAuthControlInfoDto = new GetAuthControlInfoDto(){
+        var getAuthControlInfoDto = new GetAuthControlInfoDto()
+        {
             PersonId = user.PersonId,
             AuthorizationCode = user.AuthorizationCode,
         };
@@ -178,5 +191,46 @@ public class CameraController : Controller
             return Ok(camera);
         }
         return Ok(camera);
+    }
+    [HttpGet("{id}/hls/{**resource}")]
+    public async Task<IActionResult> GetHlsResource(int id, string resource)
+    {
+        var user = await _jwtAuthentication.GetUserFromToken(Request);
+        if (user == null)
+            return Unauthorized();
+        var getAuthControlInfoDto = new GetAuthControlInfoDto()
+        {
+            PersonId = user.PersonId,
+            AuthorizationCode = user.AuthorizationCode,
+        };
+        var camera = await _cameraControl.GetCameraById(getAuthControlInfoDto, id);
+        if (camera != null)
+        {
+            var cameraDirectory = Path.Combine(_environment.ContentRootPath, "storage", "Cameras", "hls", $"CAM_{camera.Data.CameraId}");
+
+            var root = Path.GetFullPath(cameraDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+            var fullPath = Path.GetFullPath(Path.Combine(cameraDirectory, resource));
+
+            if (!fullPath.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return BadRequest();
+            var extension = Path.GetExtension(fullPath).ToLowerInvariant();
+            var allowedExtensions = new[]
+            {
+                ".m3u8", ".ts", ".m4s", ".key"
+            };
+            if (!allowedExtensions.Contains(extension)) return BadRequest();
+            if (!System.IO.File.Exists(fullPath)) return NotFound();
+            var contentType = extension switch
+            {
+                ".m3u8" => "application/vnd.apple.mpegurl",
+                ".ts" => "video/mp2t",
+                ".m4s" => "video/iso.segment",
+                ".key" => "application/octet-stream",
+                _ => "application/octet-stream"
+            };
+            Response.Headers.CacheControl = "no-store, private";
+            return PhysicalFile(fullPath, contentType, enableRangeProcessing: true);
+        }
+        return NotFound();
     }
 }
