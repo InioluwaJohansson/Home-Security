@@ -16,3 +16,6 @@ new
     RecordingId = recording.Id,
     FileName = recording.FileName
 });
+
+
+Add the countries to the Auth cache for easy lookup. 
