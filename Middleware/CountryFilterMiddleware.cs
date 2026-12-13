@@ -43,6 +43,7 @@ public class CountryFilterMiddleware
             return;
         }
         var countryCode = _geoIPService.GetCountryCode(ipAddress);
+        Console.WriteLine($"Country code for IP {ipAddress}: {countryCode}");
         // var countries = _countryRepo._countryCache.Where(x => x.IsDeleted == false).ToList();
         // if (countries != null)
         // {
