@@ -23,4 +23,5 @@ public class AuthCache : IAuthCache
     public List<Hardware> _hardwareCache { get; } = new();
     public List<UtilityDataMQTT> _utilityStateCache { get; } =  new();
     public List<BrowserCacheData> _browserCache { get; } = new();
+    public List<Countries> _countryCache { get; } = new();
 }

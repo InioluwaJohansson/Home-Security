@@ -20,4 +20,5 @@ public interface IAuthCache
     public List<Hardware> _hardwareCache { get; }
     public List<UtilityDataMQTT> _utilityStateCache { get; }
     public List<BrowserCacheData> _browserCache { get; }
+    public List<Countries> _countryCache { get; }
 }

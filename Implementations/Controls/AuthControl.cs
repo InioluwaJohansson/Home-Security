@@ -15,6 +15,7 @@ public class AuthControl : IAuthControl
 {
     IAuthCache _authCache;
     IPersonRepo _personRepo;
+    ICountryRepo _countryRepo;
     IUserRepo _userRepo;
     IRoomRepo _roomRepo;
     ISectionRepo _sectionRepo;
@@ -30,9 +31,10 @@ public class AuthControl : IAuthControl
     IContactRepo _contactRepo;
     IContactCategoryRepo _contactCategoryRepo;
     IRealtimeNotificationService _realtimeNotificationService;
-    public AuthControl(IAuthCache authCache, IUserRepo userRepo, IPersonRepo personRepo, IRoomRepo roomRepo, ISectionRepo sectionRepo,IApplianceRepo applianceRepo,ILightRepo lightRepo, ICameraRepo cameraRepo,IWindowRepo windowRepo, IDoorRepo doorRepo,IActionRepo actionRepo, IExternalRepo externalRepo, IUtilityRepo utilityRepo, IHardwareRepo hardwareRepo, IContactRepo contactRepo, IContactCategoryRepo contactCategoryRepo, IRealtimeNotificationService realtimeNotificationService)
+    public AuthControl(IAuthCache authCache, ICountryRepo countryRepo, IUserRepo userRepo, IPersonRepo personRepo, IRoomRepo roomRepo, ISectionRepo sectionRepo,IApplianceRepo applianceRepo,ILightRepo lightRepo, ICameraRepo cameraRepo,IWindowRepo windowRepo, IDoorRepo doorRepo,IActionRepo actionRepo, IExternalRepo externalRepo, IUtilityRepo utilityRepo, IHardwareRepo hardwareRepo, IContactRepo contactRepo, IContactCategoryRepo contactCategoryRepo, IRealtimeNotificationService realtimeNotificationService)
     {
         _authCache = authCache;
+        _countryRepo = countryRepo;
         _userRepo = userRepo;
         _personRepo = personRepo;
         _roomRepo = roomRepo;
@@ -279,6 +281,12 @@ public class AuthControl : IAuthControl
             return contactCategory.Name;
         return null;
     }
+    public async Task GetAllCountries()
+    {
+        var countries = await _countryRepo.GetByExpression(x => x.IsDeleted == false);
+        if (countries != null && countries.Any())
+            foreach (var country in countries) _authCache._countryCache.Add(country);
+    }
     public async Task RunAllFacilities()
     {
         _authCache._actionCache.Clear();
@@ -307,6 +315,8 @@ public class AuthControl : IAuthControl
         await GetAllContactCategories();
         _authCache._contactCache.Clear();
         await GetAllContacts();
+        _authCache._countryCache.Clear();
+        await GetAllCountries();
         foreach (var role in Enum.GetValues(typeof(Role)).Cast<Role>())
             await _realtimeNotificationService.UpdateAppList("GetAppNamesDetails", role, GetAppNamesIdList(role));
     }

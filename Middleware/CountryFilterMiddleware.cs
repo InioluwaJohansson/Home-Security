@@ -1,4 +1,5 @@
 using Home_Security.Implementations.Repositories;
+using Home_Security.Interfaces.Controls;
 using Home_Security.Interfaces.Services;
 using System.Net;
 
@@ -6,12 +7,12 @@ namespace Home_Security.Middleware;
 
 public class CountryFilterMiddleware
 {
-    private readonly CountryRepo _countryRepo;
+    private readonly IAuthCache _countryRepo;
     private readonly RequestDelegate _next;
     private readonly IGeoLocationService _geoIPService;
     private readonly IConfiguration _configuration;
 
-    public CountryFilterMiddleware(CountryRepo countryRepo, RequestDelegate next, IGeoLocationService geoIPService, IConfiguration configuration)
+    public CountryFilterMiddleware(IAuthCache countryRepo, RequestDelegate next, IGeoLocationService geoIPService, IConfiguration configuration)
     {
         _countryRepo = countryRepo;
         _next = next;
@@ -29,7 +30,7 @@ public class CountryFilterMiddleware
             return;
         }
         var countryCode = _geoIPService.GetCountryCode(ipAddress);
-        var countries = await _countryRepo.GetByExpression(x => x.IsDeleted == false);
+        var countries = _countryRepo._countryCache.Where(x => x.IsDeleted == false).ToList();
         var allowedCountries = new List<string>();
         if (countries != null)
         {
