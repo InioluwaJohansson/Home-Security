@@ -5,9 +5,10 @@ using Home_Security.Entities.Chats;
 using Home_Security.Entities.Calls;
 
 namespace Home_Security.Context;
-public class HomeSecurityContext: DbContext
+
+public class HomeSecurityContext : DbContext
 {
-    public HomeSecurityContext(DbContextOptions<HomeSecurityContext> optionsBuilder): base(optionsBuilder)
+    public HomeSecurityContext(DbContextOptions<HomeSecurityContext> optionsBuilder) : base(optionsBuilder)
     {
     }
     //User
@@ -63,4 +64,7 @@ public class HomeSecurityContext: DbContext
 
     //3D
     public DbSet<Property> Property { get; set; }
+    
+    //IP
+    public DbSet<Countries> Countries { get; set; }
 }
