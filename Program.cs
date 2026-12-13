@@ -36,6 +36,7 @@ using System.Text;
 using Home_Security.Middleware;
 using Microsoft.AspNetCore.Authorization;
 using Home_Security.Resolves;
+using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -127,11 +128,9 @@ builder.Services.AddScoped<IPersonDetailsRepo, PersonDetailsRepo>();
 builder.Services.AddScoped<IResolveProfileChatMessages, ResolveProfileChatMessages>();
 
 builder.Services.AddSingleton<IAuthCache, AuthCache>();
-
 builder.Services.AddScoped<IJWTAuthentication, JWTAuthentication>();
 
 builder.Services.AddScoped<ICameraStreamingService, CameraStreamingService>();
-
 builder.Services.AddScoped<IRecordingCleanUpService, RecordingCleanUpService>();
 
 builder.Services.AddScoped<IUtilitySaveCleanUpService, UtilitySaveCleanUpService>();
@@ -139,8 +138,6 @@ builder.Services.AddScoped<IUtilitySaveCleanUpService, UtilitySaveCleanUpService
 builder.Services.AddScoped<IRealtimeNotificationService, RealtimeNotificationService>();
 builder.Services.AddScoped<IChatHub, ChatHub>();
 builder.Services.AddScoped<ICallHub, CallHub>();
-
-
 builder.Services.AddSingleton<IMqttService, MqttService>();
 
 builder.Services.AddScoped<IEncryptionService, EncryptionService>();
@@ -148,6 +145,7 @@ builder.Services.AddScoped<IEncryptionService, EncryptionService>();
 builder.Services.AddScoped<IStartUpService, StartUpService>();
 
 builder.Services.AddSingleton<IGeoLocationService, GeoLocationService>();
+builder.Services.AddSingleton<INetworkAccessService, NetworkAccessService>();
 
 builder.Services.AddHostedService<StartupInitializer>();
 builder.Services.AddHostedService<ResolvesService>();
@@ -177,12 +175,11 @@ builder.Services.AddSignalR(options =>
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
-    options.ForwardedHeaders =
-        ForwardedHeaders.XForwardedFor |
-        ForwardedHeaders.XForwardedProto;
-
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownProxies.Add(IPAddress.Loopback);
     options.KnownNetworks.Clear();
     options.KnownProxies.Clear();
+    options.ForwardLimit = 1;
 });
 
 var jwtSection = builder.Configuration.GetSection("Jwt");
@@ -283,11 +280,6 @@ catch (Exception ex)
 }
 var storagePath = Path.Combine(AppContext.BaseDirectory, "storage");
 if (!Directory.Exists(storagePath)) Directory.CreateDirectory(storagePath);
-// app.UseStaticFiles(new StaticFileOptions
-// {
-//     FileProvider = new PhysicalFileProvider(storagePath),
-//     RequestPath = "/storage"
-// });
 
 app.UseForwardedHeaders(new ForwardedHeadersOptions{
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
@@ -298,8 +290,8 @@ app.UseHttpsRedirection();
 app.UseRouting();
 app.UseRateLimiter();
 app.UseWebSockets();
-app.UseMiddleware<ApiAccessMiddleware>();
 app.UseMiddleware<CountryFilterMiddleware>();
+app.UseMiddleware<ApiAccessMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
@@ -315,7 +307,7 @@ app.Use(async (context, next) =>
 });
 if (app.Environment.IsDevelopment())
 {
-}
     app.UseSwaggerUI();
     app.UseSwagger();
+}
 app.Run();
