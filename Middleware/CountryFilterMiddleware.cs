@@ -44,16 +44,16 @@ public class CountryFilterMiddleware
         }
         var countryCode = _geoIPService.GetCountryCode(ipAddress);
         Console.WriteLine($"Country code for IP {ipAddress}: {countryCode}");
-        // var countries = _countryRepo._countryCache.Where(x => x.IsDeleted == false).ToList();
-        // if (countries != null)
-        // {
-        //     if (countryCode == null || !countries.Where(c => c.CountryCode.Equals(countryCode, StringComparison.OrdinalIgnoreCase)).Any())
-        //     {
-        //         context.Response.StatusCode = StatusCodes.Status403Forbidden;
-        //         await context.Response.WriteAsync("Access denied from your location.");
-        //         return;
-        //     }
-        // }
+        var countries = _countryRepo._countryCache.Where(x => x.IsDeleted == false).ToList();
+        if (countries != null)
+        {
+            if (countryCode == null || !countries.Where(c => c.CountryCode.Equals(countryCode, StringComparison.OrdinalIgnoreCase)).Any())
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await context.Response.WriteAsync("Access denied from your location.");
+                return;
+            }
+        }
         context.Items["CountryCode"] = countryCode;
         await _next(context);
     }

@@ -1,0 +1,107 @@
+I want you to implement live camera streaming in my existing Android application using AndroidX Media3 ExoPlayer with HLS support.
+
+Do not create a new application or restructure my existing project. First inspect the existing project architecture, identify its programming language (Kotlin or Java), UI framework (XML or Jetpack Compose), authentication implementation, API service and camera screen. Integrate the implementation into the existing architecture.
+
+1. Backend HLS endpoint
+
+My ASP.NET Core backend exposes the following endpoint:
+
+GET /Home_Security/Camera/{id}/hls/{resource}
+
+Example:
+
+https://kv5zhpcr-7190.uks1.devtunnels.ms/Home_Security/Camera/1/hls/live.m3u8
+
+The endpoint returns HLS resources:
+
+.m3u8 — HLS playlist.
+
+.ts — MPEG-TS video segments.
+
+.m4s — fragmented MP4 segments.
+
+.key — encryption keys, where applicable.
+
+The backend requires JWT authentication through the HTTP Authorization header.
+
+Example request:
+
+Authorization: Bearer YOUR_JWT_TOKEN
+
+2. HLS player implementation
+
+Use:
+
+AndroidX Media3 ExoPlayer.
+
+Media3 HLS module.
+
+Media3 UI components.
+
+Implement the player using an appropriate HLS media source.
+
+Do not download the playlist manually or attempt to play the .m3u8 file as an ordinary video file.
+
+The player must:
+
+Load the live playlist.
+
+Automatically request the referenced video segments.
+
+Follow relative segment URLs correctly.
+
+Support live playback.
+
+Handle playlist refreshes automatically.
+
+Handle network interruptions and recover when connectivity returns.
+
+Support playback errors and loading indicators.
+
+Release player resources appropriately when the screen is destroyed or playback is stopped.
+
+3. Authentication headers
+
+This is particularly important.
+
+Create an authenticated HTTP data source for ExoPlayer that attaches the required headers to every HLS HTTP request.
+
+At minimum, send:
+
+Authorization: Bearer {JWT_TOKEN} and the browserId
+
+If my existing application uses the X-Browser-Id header for backend requests, include that header as well.
+
+The headers must be applied to:
+
+Initial .m3u8 playlist requests.
+
+Subsequent playlist refresh requests.
+
+.ts segment requests.
+
+.m4s segment requests.
+
+.key encryption key requests.
+
+Do not append JWT tokens to URL query parameters.
+
+Retrieve the JWT and BrowserId from my existing authentication/session storage. Do not create a second authentication mechanism.
+
+Support token updates or expiration by allowing the player to be recreated with a refreshed token.
+
+4. Camera integration
+
+The camera screen should accept a camera ID dynamically.
+
+For example:
+
+Camera ID: 1
+
+Construct the HLS URL using the configured backend base URL and the camera ID:
+
+{BASE_URL}/Home_Security/Camera/{cameraId}/hls/live.m3u8
+
+Do not hardcode the development tunnel URL throughout the application. Use the existing API base URL configuration.
+
+The implementation should support multiple cameras, with each player loading the appropriate camera's stream.
