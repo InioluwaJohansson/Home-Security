@@ -20,7 +20,7 @@ public class CountryService : ICountryService
     public async Task<BaseResponse> AddCountry(CreateCountryDto createCountryDto, int personId)
     {
         var countryCheck = await _countryRepo.Get(x => x.CountryName == createCountryDto.CountryName);
-        if (countryCheck != null && createCountryDto != null)
+        if (countryCheck == null && createCountryDto != null)
         {
             var country = new Countries()
             {
