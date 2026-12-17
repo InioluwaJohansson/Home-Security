@@ -65,6 +65,7 @@ public class HomeSecurityContext : DbContext
     //3D
     public DbSet<Property> Property { get; set; }
     
-    //IP
+    //IP & Sessions
     public DbSet<Countries> Countries { get; set; }
+    public DbSet<DeviceSession> DeviceSessions { get; set; }
 }
