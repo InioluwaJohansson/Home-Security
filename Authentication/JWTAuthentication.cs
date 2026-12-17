@@ -11,16 +11,19 @@ using Microsoft.Extensions.Options;
 using Home_Security.Interfaces.Controls;
 using Home_Security.RealTimeServices;
 using System.Threading.Tasks;
+using Home_Security.Interfaces.Services;
 namespace Home_Security.Authentication;
 
 public class JWTAuthentication : Controller, IJWTAuthentication
 {
     private readonly IAuthCache _authCache;
+    private readonly IDeviceSessionServcie _deviceSessionService;
     private readonly IRealtimeNotificationService _realtimeNotificationService;
     public IConfiguration _key;
-    public JWTAuthentication(IAuthCache authCache, IRealtimeNotificationService realtimeNotificationService, IConfiguration config)
+    public JWTAuthentication(IAuthCache authCache, IDeviceSessionService deviceSessionService, IRealtimeNotificationService realtimeNotificationService, IConfiguration config)
     {
         _authCache = authCache;
+        _deviceSessionService = deviceSessionService;
         _realtimeNotificationService = realtimeNotificationService;
         _key = config.GetSection("Jwt");
     }
@@ -180,14 +183,22 @@ public class JWTAuthentication : Controller, IJWTAuthentication
             return null;
         }
     }
+    public async Task CreateDeviceSession()
+    {
+        var deviceSession = new CreateDeviceSessionDto()
+        {
+
+        };
+        await _deviceSessionService.AddSession();
+    }
     public string AssignBrowserId(HttpRequest token)
     {
         var tokenUserData = GetUserFromToken(token);
-        if(tokenUserData != null && tokenUserData.Id != 0)
+        if (tokenUserData != null && tokenUserData.Id != 0)
         {
             var browser = new BrowserCacheData()
             {
-                BrowserId =  Guid.NewGuid().ToString().Substring(0,31).Replace("-", ""),
+                BrowserId = Guid.NewGuid().ToString().Substring(0, 31).Replace("-", ""),
                 JwtToken = token.Headers["Authorization"].ToString().Replace("Bearer ", ""),
                 DateTime = DateTime.UtcNow,
                 ExpiryTime = DateTime.UtcNow.AddHours(6),

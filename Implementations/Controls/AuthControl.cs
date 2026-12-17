@@ -16,6 +16,7 @@ public class AuthControl : IAuthControl
     IAuthCache _authCache;
     IPersonRepo _personRepo;
     ICountryRepo _countryRepo;
+    IDeviceSessionRepo _deviceSessionRepo;
     IUserRepo _userRepo;
     IRoomRepo _roomRepo;
     ISectionRepo _sectionRepo;
@@ -31,10 +32,11 @@ public class AuthControl : IAuthControl
     IContactRepo _contactRepo;
     IContactCategoryRepo _contactCategoryRepo;
     IRealtimeNotificationService _realtimeNotificationService;
-    public AuthControl(IAuthCache authCache, ICountryRepo countryRepo, IUserRepo userRepo, IPersonRepo personRepo, IRoomRepo roomRepo, ISectionRepo sectionRepo,IApplianceRepo applianceRepo,ILightRepo lightRepo, ICameraRepo cameraRepo,IWindowRepo windowRepo, IDoorRepo doorRepo,IActionRepo actionRepo, IExternalRepo externalRepo, IUtilityRepo utilityRepo, IHardwareRepo hardwareRepo, IContactRepo contactRepo, IContactCategoryRepo contactCategoryRepo, IRealtimeNotificationService realtimeNotificationService)
+    public AuthControl(IAuthCache authCache, ICountryRepo countryRepo, IDeviceSessionRepo deviceSessionRepo, IUserRepo userRepo, IPersonRepo personRepo, IRoomRepo roomRepo, ISectionRepo sectionRepo,IApplianceRepo applianceRepo,ILightRepo lightRepo, ICameraRepo cameraRepo,IWindowRepo windowRepo, IDoorRepo doorRepo,IActionRepo actionRepo, IExternalRepo externalRepo, IUtilityRepo utilityRepo, IHardwareRepo hardwareRepo, IContactRepo contactRepo, IContactCategoryRepo contactCategoryRepo, IRealtimeNotificationService realtimeNotificationService)
     {
         _authCache = authCache;
         _countryRepo = countryRepo;
+        _deviceSessionRepo = deviceSessionRepo;
         _userRepo = userRepo;
         _personRepo = personRepo;
         _roomRepo = roomRepo;
@@ -130,6 +132,12 @@ public class AuthControl : IAuthControl
         var sections = await _sectionRepo.GetByExpression(x => x.IsDeleted == false);
         if (sections != null && sections.Any())
             foreach (var section in sections) _authCache._sectionCache.Add(section);
+    }
+    public async Task GetAllDevcieSessions()
+    {
+        var deviceSessions = await _deviceSessionRepo.GetByExpression(x => x.IsDeleted == false);
+        if (deviceSessions != null && deviceSessions.Any())
+            foreach (var deviceSession in deviceSessions) _authCache._deviceSessionCache.Add(deviceSession);
     }
     public string GetSectionName(int id)
     {
@@ -317,6 +325,8 @@ public class AuthControl : IAuthControl
         await GetAllContacts();
         _authCache._countryCache.Clear();
         await GetAllCountries();
+        _authCache._deviceSessionCache.Clear();
+        await GetAllDevcieSessions();
         foreach (var role in Enum.GetValues(typeof(Role)).Cast<Role>())
             await _realtimeNotificationService.UpdateAppList("GetAppNamesDetails", role, GetAppNamesIdList(role));
     }
