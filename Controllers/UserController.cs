@@ -32,6 +32,8 @@ public class UserController : Controller
     {
         var user = await _userService.Login(userName, password);
         if (user.Status == true){
+            user.Token =_jwtAuthentication.GenerateToken(user.Data);
+            user.Data.AuthorizationCode = null;
             user.ImageUrl = _authControl.GetPersonById(user.Data.PersonId).PersonDetails.ImageUrl ?? null;
             return Ok(user);
         }

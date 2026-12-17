@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq.Expressions;
+using Azure.Identity;
 using Home_Security.Entities;
 using Home_Security.Entities.Identity;
 using Home_Security.Interfaces.Repositories;
@@ -47,6 +48,7 @@ public class DeviceSessionService : IDeviceSessionService
                 LastModifiedOn = DateTime.UtcNow,
                 CreatedOn = DateTime.UtcNow
             };
+            if(getDeviceSession == false) deviceSession.IsTrusted = true;
             deviceSession = await _deviceSessionRepo.Create(deviceSession);
             if(getDeviceSession == false) await _realtimeNotificationService.NotifyAll("DeviceSessionCreated", new List<Role> { Role.Owner }, GetDetails(deviceSession));
             else await _realtimeNotificationService.NotifyAll("VerifyDeviceSession", deviceSession.PersonId, GetDetails(deviceSession));
@@ -188,6 +190,7 @@ public class DeviceSessionService : IDeviceSessionService
     {
         return new GetDeviceSessionDto()
         {
+            Id = deviceSession.Id,
             SessionId = deviceSession.SessionId,
             BrowserId = deviceSession.BrowserId,
             PersonId = deviceSession.PersonId,

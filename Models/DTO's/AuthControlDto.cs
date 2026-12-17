@@ -7,8 +7,7 @@ public class GetAuthControlDto : BaseResponse
     public Role Role { get; set; }
     public bool IsDisabled { get; set; }
 }
-public class GetAuthControlInfoDto
+public class GetAuthControlInfoDto : GetDeviceSessionDto
 {
-    public int PersonId { get; set; }
     public string AuthorizationCode { get; set; }
 }

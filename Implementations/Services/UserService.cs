@@ -47,8 +47,6 @@ public class UserService : IUserService
                 Message = "Login Successful",
                 Status = true,
             };
-            data.Token = _jWTAuthentication.GenerateToken(data.Data);
-            data.Data.AuthorizationCode = null;
             return data;
         }
         return new UserLoginResponse()

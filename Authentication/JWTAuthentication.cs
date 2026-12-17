@@ -38,6 +38,7 @@ public class JWTAuthentication : Controller, IJWTAuthentication
         claims.Add(new Claim("RoleName", getUserDto.RoleName));
         claims.Add(new Claim("AuthorizationCode", getUserDto.AuthorizationCode));
         claims.Add(new Claim("TimeStamp", DateTime.Now.ToString()));
+        //Add devicesession to claims
         var tokenDescriptor = new SecurityTokenDescriptor()
         {
             Subject = new ClaimsIdentity(claims),
@@ -183,14 +184,25 @@ public class JWTAuthentication : Controller, IJWTAuthentication
             return null;
         }
     }
-    public async Task CreateDeviceSession()
+    public async Task CreateDeviceSession(HttpRequest token, int personId)
     {
         var deviceSession = new CreateDeviceSessionDto()
         {
-
+            SessionId = Guid.NewGuid().ToString().Replace("-", "").Substring(0, 30),
+            BrowserId = Guid.NewGuid().ToString().Replace("-", "").Substring(0, 30),
+            PersonId = personId,
+            DeviceName = token.Headers["DeviceName"].ToString(),
+            BrowserName = token.Headers["BrowserName"].ToString(),
+            BrowserVersion = token.Headers["BrowserVersion"].ToString(),
+            OperatingSystem = token.Headers["OperatingSystem"].ToString(),
+            DeviceType = token.Headers["DeviceType"].ToString(),
+            DeviceModel = token.Headers["DeviceModel"].ToString(),
+            IPAddress = token.Headers[""].ToString(),
+            CountryCode = token.Headers["CountryCode"].ToString(),
         };
-        await _deviceSessionService.AddSession();
+        await _deviceSessionService.AddSession(deviceSession);
     }
+    public 
     public string AssignBrowserId(HttpRequest token)
     {
         var tokenUserData = GetUserFromToken(token);
@@ -241,6 +253,43 @@ public class JWTAuthentication : Controller, IJWTAuthentication
             await Task.Delay(TimeSpan.FromMinutes(3), cancellationToken);
         }
     }
+    public GetAuthControlInfoDto? GetUserData(HttpRequest token)
+    {
+        var data = token.Headers["Authorization"].ToString().Replace("Bearer ", "");
+        var tokenHandler = new JwtSecurityTokenHandler();
+        var key = Encoding.UTF8.GetBytes(_key["SecretKey"] ?? "HomeSecurity1234567890");
+        var validationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidIssuer = _key["Issuer"] ?? "Home_Security",
+            ValidAudience = _key["Audience"] ?? "Home",
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(key),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+        var user = tokenHandler.ValidateToken(data, validationParameters, out _).Claims;
+        var timeStamp = DateTime.Parse(user.First(x => x.Type == "TimeStamp").Value);
+        if(timeStamp.AddDays(1) < DateTime.Now) return null;
+        return new GetAuthControlInfoDto
+        {
+            AuthorizationCode = user.First(x => x.Type == "AuthorizationCode")?.Value,
+            SessionId = user.First(x => x.Type == "SessionId")?.Value,
+            BrowserId = user.First(x => x.Type == "BrowserId")?.Value,
+            PersonId = int.Parse(user.First(x => x.Type == "PersonId").Value),
+            DeviceName = user.First(x => x.Type == "DeviceName")?.Value,
+            BrowserName = user.First(x => x.Type == "BrowserName")?.Value,
+            BrowserVersion = user.First(x => x.Type == "BrowserVersion")?.Value,
+            OperatingSystem = user.First(x => x.Type == "OperatingSystem")?.Value,
+            DeviceType = user.First(x => x.Type == "DeviceType")?.Value,
+            DeviceModel = user.First(x => x.Type == "DeviceModel")?.Value,
+            IPAddress = user.First(x => x.Type == "IPAddress")?.Value,
+            CountryCode = user.First(x => x.Type == "CountryCode")?.Value,
+            CreatedAt = DateTime.UtcNow,
+            LastSeen = DateTime.UtcNow,
+        };
+    }
 }
 public static class ClaimsPrincipalExtensions
 {
@@ -256,7 +305,7 @@ public static class ClaimsPrincipalExtensions
         return new GetAuthControlInfoDto
         {
             PersonId = personId,
-            AuthorizationCode = authorizationCode ?? ""
+            AuthorizationCode = authorizationCode ?? "",
         };
     }
 }
