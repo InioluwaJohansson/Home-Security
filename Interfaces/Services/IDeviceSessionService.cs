@@ -6,7 +6,7 @@ namespace Home_Security.Interfaces.Services;
 
 public interface IDeviceSessionService
 {
-    public Task<BaseResponse> AddSession(CreateDeviceSessionDto createDeviceSessionDto);
+    public Task<GetDeviceSessionDto> AddSession(CreateDeviceSessionDto createDeviceSessionDto);
     public Task<BaseResponse> UpdateSession(UpdateDeviceSessionDto updateDeviceSessionDto, int personId);
     public Task<BaseResponse> AcceptDeviceSession(string sessionId, int personId);
     public Task<BaseResponse> RevokeDeviceSession(string deviceSessionId, string browserId, int personId);

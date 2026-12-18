@@ -20,7 +20,7 @@ public class DeviceSessionService : IDeviceSessionService
         _deviceSessionRepo = deviceSessionRepo;
         _realtimeNotificationService = realtimeNotificationService;
     }
-    public async Task<BaseResponse> AddSession(CreateDeviceSessionDto createDeviceSessionDto)
+    public async Task<GetDeviceSessionDto> AddSession(CreateDeviceSessionDto createDeviceSessionDto)
     {
         var getDeviceSession = (await _deviceSessionRepo.GetByExpression(x => x.PersonId == createDeviceSessionDto.PersonId)).Any();
         if (createDeviceSessionDto != null)
@@ -52,17 +52,9 @@ public class DeviceSessionService : IDeviceSessionService
             deviceSession = await _deviceSessionRepo.Create(deviceSession);
             if(getDeviceSession == false) await _realtimeNotificationService.NotifyAll("DeviceSessionCreated", new List<Role> { Role.Owner }, GetDetails(deviceSession));
             else await _realtimeNotificationService.NotifyAll("VerifyDeviceSession", deviceSession.PersonId, GetDetails(deviceSession));
-            return new BaseResponse()
-            {
-                Status = true,
-                Message = "Device Session Added"
-            };
+            return GetDetails(deviceSession);
         }
-        return new BaseResponse()
-        {
-            Status = false,
-            Message = "Unable to add Device Session"
-        };
+        return new GetDeviceSessionDto();
     }
     public async Task<BaseResponse> UpdateSession(UpdateDeviceSessionDto updateDeviceSessionDto, int personId)
     {
@@ -129,9 +121,9 @@ public class DeviceSessionService : IDeviceSessionService
             deviceSession.DeletedBy = personId;
             deviceSession.DeletedOn = DateTime.UtcNow;
             await _deviceSessionRepo.Update(deviceSession);
-            await _realtimeNotificationService.NotifyAll("RevokeDevcieSession", new List<Role> { Role.Owner, Role.Wife, Role.Child }, new
+            await _realtimeNotificationService.NotifyAll("RevokeDeviceSession", new List<Role> { Role.Owner, Role.Wife, Role.Child }, new
             {
-                Id = deviceSession.Id,
+                Id = deviceSession.SessionId,
                 PersonId = deviceSession.PersonId
             });
         }

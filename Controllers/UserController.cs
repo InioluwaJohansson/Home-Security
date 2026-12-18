@@ -32,7 +32,7 @@ public class UserController : Controller
     {
         var user = await _userService.Login(userName, password);
         if (user.Status == true){
-            user.Token =_jwtAuthentication.GenerateToken(user.Data);
+            user.Token = await _jwtAuthentication.GenerateToken(user.Data, Request);
             user.Data.AuthorizationCode = null;
             user.ImageUrl = _authControl.GetPersonById(user.Data.PersonId).PersonDetails.ImageUrl ?? null;
             return Ok(user);
@@ -147,7 +147,7 @@ public class UserController : Controller
                 Status = true,
             };
             data.ImageUrl = _authControl.GetPersonById(data.Data.PersonId).PersonDetails.ImageUrl ?? null;
-            data.Token = _jwtAuthentication.GenerateToken(data.Data);
+            data.Token = await _jwtAuthentication.GenerateToken(data.Data, Request);
             data.Data.AuthorizationCode = null;
             return Ok(user);
         }

@@ -7,7 +7,7 @@ namespace Home_Security.Authentication;
 
 public interface IJWTAuthentication
 {
-    public string GenerateToken(GetUserDto getUserDto);
+    public Task <string> GenerateToken(GetUserDto getUserDto, HttpRequest token);
     public GetUserDto? GetUserFromToken(string token);
     public Task<GetUserDto?> GetUserFromToken(HttpRequest token);
     public string AssignBrowserId(HttpRequest token);

@@ -46,7 +46,7 @@ public class DeviceSessionController : Controller
             PersonId = user.PersonId,
             AuthorizationCode = user.AuthorizationCode,
         };
-        var deviceSession = await _deviceSessionControl.RevokeDeviceSession(getAuthControlInfoDto, sessionId);
+        var deviceSession = await _jwtAuthentication.RevokeDeviceSession(getAuthControlInfoDto, sessionId);
         if (deviceSession.Status == true)
         {
             return Ok(deviceSession);

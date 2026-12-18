@@ -1,7 +1,7 @@
 using MaxMind.GeoIP2;
 using MaxMind.GeoIP2.Exceptions;
 using System.Net;
-
+namespace Home_Security.Middleware;
 public class GeoLocationService : IGeoLocationService, IDisposable
 {
     private readonly DatabaseReader _reader;

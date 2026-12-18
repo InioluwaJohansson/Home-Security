@@ -12,33 +12,65 @@ using Home_Security.Interfaces.Controls;
 using Home_Security.RealTimeServices;
 using System.Threading.Tasks;
 using Home_Security.Interfaces.Services;
+using Home_Security.Middleware;
 namespace Home_Security.Authentication;
 
 public class JWTAuthentication : Controller, IJWTAuthentication
 {
     private readonly IAuthCache _authCache;
-    private readonly IDeviceSessionServcie _deviceSessionService;
+    private readonly IDeviceSessionService _deviceSessionService;
+    private readonly IGeoLocationService _geolocationService;
     private readonly IRealtimeNotificationService _realtimeNotificationService;
     public IConfiguration _key;
-    public JWTAuthentication(IAuthCache authCache, IDeviceSessionService deviceSessionService, IRealtimeNotificationService realtimeNotificationService, IConfiguration config)
+    public JWTAuthentication(IAuthCache authCache, IDeviceSessionService deviceSessionService, IGeoLocationService geolocationService, IRealtimeNotificationService realtimeNotificationService, IConfiguration config)
     {
         _authCache = authCache;
         _deviceSessionService = deviceSessionService;
+        _geolocationService = geolocationService;
         _realtimeNotificationService = realtimeNotificationService;
         _key = config.GetSection("Jwt");
     }
-    public string GenerateToken(GetUserDto getUserDto)
+    public async Task<string> GenerateToken(GetUserDto getUserDto, HttpRequest httpToken)
     {
         List<Claim> claims = new List<Claim>();
         var tokenHandler = new JwtSecurityTokenHandler();
-        var tokenKey = Encoding.ASCII.GetBytes(_key["SecretKey"] ?? "HomeSecurity1234567890");
+        var tokenKey = Encoding.ASCII.GetBytes(_key["SecretKey"]);
         claims.Add(new Claim("UserId", getUserDto.Id.ToString()));
         claims.Add(new Claim("PersonId", getUserDto.PersonId.ToString()));
         claims.Add(new Claim("UserName", getUserDto.UserName.ToString()));
         claims.Add(new Claim("RoleName", getUserDto.RoleName));
         claims.Add(new Claim("AuthorizationCode", getUserDto.AuthorizationCode));
         claims.Add(new Claim("TimeStamp", DateTime.Now.ToString()));
-        //Add devicesession to claims
+        var deviceSessionAuth =  _authCache._deviceSessionCache.Where(x => x.PersonId == getUserDto.PersonId && x.BrowserName == httpToken.Headers["BrowserId"].ToString() && x.OperatingSystem == httpToken.Headers["OperatingSystem"].ToString()).FirstOrDefault();
+        if(deviceSessionAuth != null)
+        {
+            claims.Add(new Claim("SessionId", getUserDto.Id.ToString()));
+            claims.Add(new Claim("SessionId", deviceSessionAuth.SessionId.ToString()));
+            claims.Add(new Claim("BrowserId", deviceSessionAuth.BrowserId.ToString()));
+            claims.Add(new Claim("DeviceName", deviceSessionAuth.DeviceName.ToString()));
+            claims.Add(new Claim("BrowserName", deviceSessionAuth.BrowserName.ToString()));
+            claims.Add(new Claim("BrowserVersion", deviceSessionAuth.BrowserVersion.ToString()));
+            claims.Add(new Claim("OperatingSystem", deviceSessionAuth.OperatingSystem.ToString()));
+            claims.Add(new Claim("DeviceType", deviceSessionAuth.DeviceType.ToString()));
+            claims.Add(new Claim("DeviceModel", deviceSessionAuth.DeviceModel.ToString()));
+            claims.Add(new Claim("IPAddress", deviceSessionAuth.IPAddress.ToString()));
+            claims.Add(new Claim("CountryCode", deviceSessionAuth.CountryCode.ToString()));
+        }
+        else
+        {
+            var deviceSession = await _deviceSessionService.GetDeviceSession(x => x.PersonId == getUserDto.PersonId && x.BrowserName == httpToken.Headers["BrowserId"].ToString() && x.OperatingSystem == httpToken.Headers["OperatingSystem"].ToString());
+            if(deviceSession == null) deviceSession = await CreateDeviceSession(httpToken, getUserDto.PersonId);
+            claims.Add(new Claim("SessionId", deviceSession.SessionId.ToString()));
+            claims.Add(new Claim("BrowserId", deviceSession.BrowserId.ToString()));
+            claims.Add(new Claim("DeviceName", deviceSession.DeviceName.ToString()));
+            claims.Add(new Claim("BrowserName", deviceSession.BrowserName.ToString()));
+            claims.Add(new Claim("BrowserVersion", deviceSession.BrowserVersion.ToString()));
+            claims.Add(new Claim("OperatingSystem", deviceSession.OperatingSystem.ToString()));
+            claims.Add(new Claim("DeviceType", deviceSession.DeviceType.ToString()));
+            claims.Add(new Claim("DeviceModel", deviceSession.DeviceModel.ToString()));
+            claims.Add(new Claim("IPAddress", deviceSession.IPAddress.ToString()));
+            claims.Add(new Claim("CountryCode", deviceSession.CountryCode.ToString()));
+        }
         var tokenDescriptor = new SecurityTokenDescriptor()
         {
             Subject = new ClaimsIdentity(claims),
@@ -184,8 +216,9 @@ public class JWTAuthentication : Controller, IJWTAuthentication
             return null;
         }
     }
-    public async Task CreateDeviceSession(HttpRequest token, int personId)
+    public async Task<GetDeviceSessionDto?> CreateDeviceSession(HttpRequest token, int personId)
     {
+        var ipAddress = token.HttpContext.Connection.RemoteIpAddress;
         var deviceSession = new CreateDeviceSessionDto()
         {
             SessionId = Guid.NewGuid().ToString().Replace("-", "").Substring(0, 30),
@@ -197,12 +230,11 @@ public class JWTAuthentication : Controller, IJWTAuthentication
             OperatingSystem = token.Headers["OperatingSystem"].ToString(),
             DeviceType = token.Headers["DeviceType"].ToString(),
             DeviceModel = token.Headers["DeviceModel"].ToString(),
-            IPAddress = token.Headers[""].ToString(),
+            IPAddress = ipAddress != null ? _geolocationService.GetCountryCode(ipAddress) : null,
             CountryCode = token.Headers["CountryCode"].ToString(),
         };
-        await _deviceSessionService.AddSession(deviceSession);
+        return await _deviceSessionService.AddSession(deviceSession);
     }
-    public 
     public string AssignBrowserId(HttpRequest token)
     {
         var tokenUserData = GetUserFromToken(token);
