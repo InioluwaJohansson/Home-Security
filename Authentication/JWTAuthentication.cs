@@ -216,7 +216,7 @@ public class JWTAuthentication : Controller, IJWTAuthentication
     }
     public GetAuthControlInfoDto? GetUserData(HttpRequest token, string? jwtToken)
     {
-        var data = token.Headers["Authorization"].ToString().Replace("Bearer ", "");
+        var data = token.Headers["Authorization"].ToString().Replace("Bearer ", "") ?? jwtToken;
         var tokenHandler = new JwtSecurityTokenHandler();
         var key = Encoding.UTF8.GetBytes(_key["SecretKey"] ?? "HomeSecurity1234567890");
         var validationParameters = new TokenValidationParameters
