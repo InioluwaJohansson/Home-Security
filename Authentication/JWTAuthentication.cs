@@ -194,8 +194,8 @@ public class JWTAuthentication : Controller, IJWTAuthentication
             OperatingSystem = token.Headers["OperatingSystem"].ToString(),
             DeviceType = token.Headers["DeviceType"].ToString(),
             DeviceModel = token.Headers["DeviceModel"].ToString(),
-            IPAddress = ipAddress != null ? _geolocationService.GetCountryCode(ipAddress) : null,
-            CountryCode = token.Headers["CountryCode"].ToString(),
+            IPAddress = ipAddress?.ToString(),
+            CountryCode = ipAddress != null ? _geolocationService.GetCountryCode(ipAddress) : null,
         };
         return await _deviceSessionService.AddSession(deviceSession);
     }

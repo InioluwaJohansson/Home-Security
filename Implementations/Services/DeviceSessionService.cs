@@ -98,7 +98,8 @@ public class DeviceSessionService : IDeviceSessionService
             deviceSession.LastModifiedBy = personId;
             deviceSession.LastModifiedOn = DateTime.UtcNow;
             await _deviceSessionRepo.Update(deviceSession);
-            await _realtimeNotificationService.NotifyAll("DeviceSessionAccepted", new List<Role> { Role.Owner, Role.Wife, Role.Child }, GetDetails(deviceSession));
+            await _realtimeNotificationService.NotifyAll("DeviceSessionAccepted", new List<Role> { Role.Owner}, GetDetails(deviceSession));
+            await _realtimeNotificationService.NotifyAll("DeviceSessionAccepted", personId, GetDetails(deviceSession));
             return new BaseResponse()
             {
                 Status = true,
@@ -121,7 +122,7 @@ public class DeviceSessionService : IDeviceSessionService
             deviceSession.DeletedBy = personId;
             deviceSession.DeletedOn = DateTime.UtcNow;
             await _deviceSessionRepo.Update(deviceSession);
-            await _realtimeNotificationService.NotifyAll("RevokeDeviceSession", new List<Role> { Role.Owner, Role.Wife, Role.Child }, new
+            await _realtimeNotificationService.NotifyAll("RevokeDeviceSession", new
             {
                 SessionId = deviceSession.SessionId,
                 BrowserId = deviceSession.BrowserId,

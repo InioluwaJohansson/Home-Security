@@ -1,0 +1,69 @@
+Forthe owner role, listen for this
+await _realtimeNotificationService.NotifyAll("DeviceSessionCreated", new List<Role> { Role.Owner }, GetDetails(deviceSession)); // device session created
+
+await _realtimeNotificationService.NotifyAll("DeviceSessionUpdated", new List<Role> { Role.Owner }, GetDetails(deviceSession)); //DeviceSession Updated
+
+await _realtimeNotificationService.NotifyAll("DeviceSessionAccepted", new List<Role> { Role.Owner}, GetDetails(deviceSession)); //DeviceSessionAcepted
+//listen for all users
+await _realtimeNotificationService.NotifyAll("VerifyDeviceSession", deviceSession.PersonId, GetDetails(deviceSession));
+VerifyDeviceSession should shows a popup at the notification tray at the bottom left and always show it until it is dismissed irrespective of other incoming notifications or the Yes it is me button which callsthe accept device sessio curl or the Revoke Device which calls the revoke device session curl is clicked
+GetDetails returns the GetDeviceSessionDto
+
+await _realtimeNotificationService.NotifyAll("RevokeDeviceSession", new
+{
+    SessionId = deviceSession.SessionId,
+    BrowserId = deviceSession.BrowserId,
+    PersonId = deviceSession.PersonId
+}); // listen and logout current user.
+
+public class CreateDeviceSessionDto
+{
+    public string SessionId { get; set; } = null!;
+    public string BrowserId { get; set; } = null!;
+    public string? DeviceName { get; set; }
+    public string? BrowserName { get; set; }
+    public string? BrowserVersion { get; set; }
+    public string? OperatingSystem { get; set; }
+    public string? DeviceType { get; set; }
+    public string? DeviceModel { get; set; }
+    public string? IPAddress { get; set; }
+    public string? CountryCode { get; set; }
+} // add these to the headers snd get all theses details from the users computer set the IPAdress and Country code as null
+public class GetDeviceSessionDto
+{
+    public int Id { get; set; }
+    public string SessionId { get; set; } = null!;
+    public string BrowserId { get; set; } = null!;
+    public int PersonId { get; set; }
+    public string? DeviceName { get; set; }
+    public string? BrowserName { get; set; }
+    public string? BrowserVersion { get; set; }
+    public string? OperatingSystem { get; set; }
+    public string? DeviceType { get; set; }
+    public string? DeviceModel { get; set; }
+    public string? IPAddress { get; set; }
+    public string? CountryCode { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime LastSeen { get; set; }
+    public DateTime? RevokedAt { get; set; }
+    public bool IsRevoked { get; set; }
+    public bool IsTrusted { get; set; }
+}
+public class DeviceSessionResponseModel : BaseResponse
+{
+    public GetDeviceSessionDto Data { get; set; }
+}
+public class DeviceSessionsResponseModel : BaseResponse
+{
+    public ICollection<GetDeviceSessionDto> Data { get; set; } = new HashSet<GetDeviceSessionDto>();
+}
+Remember to use icons for IsTrusted and IsRevoked and also for the device type
+
+// this curl to gget all devices is for all other users except the owner role
+
+//this curl is to get al devices for all the users use the person Id to map and show the revoke Devicse btton to revoke the device credentials
+
+
+this is the curl to accept a device session
+
+this is the curl to revoke a device session

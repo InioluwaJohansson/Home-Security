@@ -125,7 +125,7 @@ public class UserController : Controller
     [HttpPost("VerifyAuthCode")]
     public async Task<IActionResult> VerifyAuthCode(string authCode)
     {
-        var user = _jwtAuthentication.GetUserFromToken(Request.Headers["Authorization"].ToString().Replace("Bearer ", ""));
+        var user = await _jwtAuthentication.GetUserFromToken(Request);
         if (user == null)
             return Unauthorized();
         if (user != null && BCrypt.Net.BCrypt.EnhancedVerify(authCode, user.AuthorizationCode))
@@ -171,10 +171,5 @@ public class UserController : Controller
             return Ok(data);
         }
         return Unauthorized();
-    }
-    [HttpGet("GetBrowserId")]
-    public async Task<IActionResult> GetBrowserId()
-    {
-        return Ok(_jwtAuthentication.AssignBrowserId(Request));
     }
 }

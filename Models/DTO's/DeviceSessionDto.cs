@@ -1,6 +1,5 @@
 using Home_Security.Models.Enums;
 namespace Home_Security.Models.DTOs;
-
 public class CreateDeviceSessionDto
 {
     public string SessionId { get; set; } = null!;
@@ -14,11 +13,6 @@ public class CreateDeviceSessionDto
     public string? DeviceModel { get; set; }
     public string? IPAddress { get; set; }
     public string? CountryCode { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime LastSeen { get; set; }
-    public DateTime? RevokedAt { get; set; }
-    public bool IsRevoked { get; set; }
-    public bool IsTrusted { get; set; }
 }
 public class UpdateDeviceSessionDto
 {
