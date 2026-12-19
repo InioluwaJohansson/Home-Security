@@ -212,20 +212,6 @@ public class UtilitiesCheckBackgroundService  : BackgroundService
         await utilitySaveCleanUpService.ExecuteUtilityCheck(stoppingToken);
     }
 }
-public class BrowserIdRefreshService  : BackgroundService
-{
-    private readonly IServiceScopeFactory _scopeFactory;
-    public BrowserIdRefreshService (IServiceScopeFactory scopeFactory)
-    {
-        _scopeFactory = scopeFactory;
-    }
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using var scope = _scopeFactory.CreateScope();
-        var jwtBrowserRefresh = scope.ServiceProvider.GetRequiredService<IJWTAuthentication>();
-        await jwtBrowserRefresh.RefreshBrowserId(stoppingToken);
-    }
-}
 
 
 

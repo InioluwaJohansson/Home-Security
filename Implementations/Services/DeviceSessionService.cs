@@ -111,9 +111,9 @@ public class DeviceSessionService : IDeviceSessionService
             Message = "Unable to update Device Session"
         };
     }
-    public async Task<BaseResponse> RevokeDeviceSession(string deviceSessionId, string browserId, int personId)
+    public async Task<BaseResponse> RevokeDeviceSession(string deviceSessionId, int personId)
     {
-        var deviceSession = await _deviceSessionRepo.Get(x => x.SessionId == deviceSessionId && x.BrowserId == browserId && x.IsRevoked == false);
+        var deviceSession = await _deviceSessionRepo.Get(x => x.SessionId == deviceSessionId && x.IsRevoked == false);
         if (deviceSession != null)
         {
             deviceSession.IsRevoked = true;
@@ -123,7 +123,8 @@ public class DeviceSessionService : IDeviceSessionService
             await _deviceSessionRepo.Update(deviceSession);
             await _realtimeNotificationService.NotifyAll("RevokeDeviceSession", new List<Role> { Role.Owner, Role.Wife, Role.Child }, new
             {
-                Id = deviceSession.SessionId,
+                SessionId = deviceSession.SessionId,
+                BrowserId = deviceSession.BrowserId,
                 PersonId = deviceSession.PersonId
             });
         }

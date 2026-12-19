@@ -20,14 +20,12 @@ public class JWTAuthentication : Controller, IJWTAuthentication
     private readonly IAuthCache _authCache;
     private readonly IDeviceSessionService _deviceSessionService;
     private readonly IGeoLocationService _geolocationService;
-    private readonly IRealtimeNotificationService _realtimeNotificationService;
     public IConfiguration _key;
-    public JWTAuthentication(IAuthCache authCache, IDeviceSessionService deviceSessionService, IGeoLocationService geolocationService, IRealtimeNotificationService realtimeNotificationService, IConfiguration config)
+    public JWTAuthentication(IAuthCache authCache, IDeviceSessionService deviceSessionService, IGeoLocationService geolocationService, IConfiguration config)
     {
         _authCache = authCache;
         _deviceSessionService = deviceSessionService;
         _geolocationService = geolocationService;
-        _realtimeNotificationService = realtimeNotificationService;
         _key = config.GetSection("Jwt");
     }
     public async Task<string> GenerateToken(GetUserDto getUserDto, HttpRequest httpToken)
@@ -41,10 +39,9 @@ public class JWTAuthentication : Controller, IJWTAuthentication
         claims.Add(new Claim("RoleName", getUserDto.RoleName));
         claims.Add(new Claim("AuthorizationCode", getUserDto.AuthorizationCode));
         claims.Add(new Claim("TimeStamp", DateTime.Now.ToString()));
-        var deviceSessionAuth =  _authCache._deviceSessionCache.Where(x => x.PersonId == getUserDto.PersonId && x.BrowserName == httpToken.Headers["BrowserId"].ToString() && x.OperatingSystem == httpToken.Headers["OperatingSystem"].ToString()).FirstOrDefault();
-        if(deviceSessionAuth != null)
+        var deviceSessionAuth = _authCache._deviceSessionCache.Where(x => x.PersonId == getUserDto.PersonId && x.BrowserName == httpToken.Headers["BrowserId"].ToString() && x.OperatingSystem == httpToken.Headers["OperatingSystem"].ToString() && x.IsTrusted == true && x.IsDeleted == false).FirstOrDefault();
+        if (deviceSessionAuth != null)
         {
-            claims.Add(new Claim("SessionId", getUserDto.Id.ToString()));
             claims.Add(new Claim("SessionId", deviceSessionAuth.SessionId.ToString()));
             claims.Add(new Claim("BrowserId", deviceSessionAuth.BrowserId.ToString()));
             claims.Add(new Claim("DeviceName", deviceSessionAuth.DeviceName.ToString()));
@@ -58,8 +55,8 @@ public class JWTAuthentication : Controller, IJWTAuthentication
         }
         else
         {
-            var deviceSession = await _deviceSessionService.GetDeviceSession(x => x.PersonId == getUserDto.PersonId && x.BrowserName == httpToken.Headers["BrowserId"].ToString() && x.OperatingSystem == httpToken.Headers["OperatingSystem"].ToString());
-            if(deviceSession == null) deviceSession = await CreateDeviceSession(httpToken, getUserDto.PersonId);
+            var deviceSession = await _deviceSessionService.GetDeviceSession(x => x.PersonId == getUserDto.PersonId && x.BrowserName == httpToken.Headers["BrowserId"].ToString() && x.OperatingSystem == httpToken.Headers["OperatingSystem"].ToString()  && x.IsTrusted == true && x.IsDeleted == false);
+            if (deviceSession == null) deviceSession = await CreateDeviceSession(httpToken, getUserDto.PersonId);
             claims.Add(new Claim("SessionId", deviceSession.SessionId.ToString()));
             claims.Add(new Claim("BrowserId", deviceSession.BrowserId.ToString()));
             claims.Add(new Claim("DeviceName", deviceSession.DeviceName.ToString()));
@@ -76,85 +73,52 @@ public class JWTAuthentication : Controller, IJWTAuthentication
             Subject = new ClaimsIdentity(claims),
             IssuedAt = DateTime.Now,
             Expires = DateTime.UtcNow.AddDays(1),
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(tokenKey),SecurityAlgorithms.HmacSha256Signature),
+            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(tokenKey), SecurityAlgorithms.HmacSha256Signature),
             Audience = _key["Audience"] ?? "Home",
             Issuer = _key["Issuer"] ?? "Home_Security",
         };
         var token = tokenHandler.CreateToken(tokenDescriptor);
         return tokenHandler.WriteToken(token);
     }
-    public GetUserDto? GetUserFromToken(string token)
+    public async Task<GetUserDto?> GetUserFromToken(string token)
     {
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.UTF8.GetBytes(_key["SecretKey"] ?? "HomeSecurity1234567890");
-        var validationParameters = new TokenValidationParameters
+        var deviceSession = await VerifyDeviceSession(null, token);
+        if (deviceSession)
         {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidIssuer = _key["Issuer"] ?? "Home_Security",
-            ValidAudience = _key["Audience"] ?? "Home",
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(key),
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero
-        };
-        try
-        {
-            var principal = tokenHandler.ValidateToken(token, validationParameters, out _);
-            var claims = principal.Claims;
-            var timeStamp = DateTime.Parse(claims.First(x => x.Type == "TimeStamp").Value);
-            if(timeStamp.AddDays(1) < DateTime.Now) return null;
-            return new GetUserDto
+            var data = GetUserData(null, token);
+            if(data != null)
             {
-                Id = int.Parse(claims.First(x => x.Type == "UserId").Value),
-                PersonId = int.Parse(claims.First(x => x.Type == "PersonId").Value),
-                UserName = claims.First(x => x.Type == "UserName").Value,
-                RoleName = claims.First(x => x.Type == "RoleName").Value,
-                AuthorizationCode = claims.First(x => x.Type == "AuthorizationCode").Value
-            };
-        }
-        catch
-        {
+                return new GetUserDto
+                {
+                    Id = data.Id,
+                    PersonId = data.PersonId,
+                    UserName = data.UserName,
+                    RoleName = data.RoleName,
+                    AuthorizationCode = data.AuthorizationCode
+                };
+            }
             return null;
         }
+        return null;
     }
     public async Task<GetUserDto?> GetUserFromToken(HttpRequest token)
     {
-        var browserStatus = await VerifyBrowserId(token);
-        if(browserStatus)
+        var deviceSession = await VerifyDeviceSession(token, null);
+        if (deviceSession)
         {
-            var data = token.Headers["Authorization"].ToString().Replace("Bearer ", "");
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var key = Encoding.UTF8.GetBytes(_key["SecretKey"] ?? "HomeSecurity1234567890");
-            var validationParameters = new TokenValidationParameters
+            var data = GetUserData(token, null);
+            if(data != null)
             {
-                ValidateIssuer = true,
-                ValidateAudience = true,
-                ValidIssuer = _key["Issuer"] ?? "Home_Security",
-                ValidAudience = _key["Audience"] ?? "Home",
-                ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(key),
-                ValidateLifetime = true,
-                ClockSkew = TimeSpan.Zero
-            };
-            try
-            {
-                var claims = tokenHandler.ValidateToken(data, validationParameters, out _).Claims;
-                var timeStamp = DateTime.Parse(claims.First(x => x.Type == "TimeStamp").Value);
-                if(timeStamp.AddDays(1) < DateTime.Now) return null;
                 return new GetUserDto
                 {
-                    Id = int.Parse(claims.First(x => x.Type == "UserId").Value),
-                    PersonId = int.Parse(claims.First(x => x.Type == "PersonId").Value),
-                    UserName = claims.First(x => x.Type == "UserName").Value,
-                    RoleName = claims.First(x => x.Type == "RoleName").Value,
-                    AuthorizationCode = claims.First(x => x.Type == "AuthorizationCode").Value
+                    Id = data.Id,
+                    PersonId = data.PersonId,
+                    UserName = data.UserName,
+                    RoleName = data.RoleName,
+                    AuthorizationCode = data.AuthorizationCode
                 };
             }
-            catch
-            {
-                return null;
-            }
+            return null;
         }
         return null;
     }
@@ -162,8 +126,8 @@ public class JWTAuthentication : Controller, IJWTAuthentication
     {
         var claims = new List<Claim>
         {
-            new("hardwareId", getHardwareDataDto.HardwareId),
-            new("authKey", getHardwareDataDto.AuthKey),
+            new("HardwareId", getHardwareDataDto.HardwareId),
+            new("AuthKey", getHardwareDataDto.AuthKey),
             new Claim("UserId", getHardwareDataDto.Id.ToString()),
             new Claim("PersonId", getHardwareDataDto.PersonId.ToString()),
             new Claim("UserName", getHardwareDataDto.UserName.ToString()),
@@ -235,57 +199,22 @@ public class JWTAuthentication : Controller, IJWTAuthentication
         };
         return await _deviceSessionService.AddSession(deviceSession);
     }
-    public string AssignBrowserId(HttpRequest token)
+    public async Task<bool> VerifyDeviceSession(HttpRequest token, string? jwtToken)
     {
-        var tokenUserData = GetUserFromToken(token);
-        if (tokenUserData != null && tokenUserData.Id != 0)
+        var deviceSession = GetUserData(token, jwtToken);
+        if (deviceSession != null)
         {
-            var browser = new BrowserCacheData()
+            var deviceSessionAuth = _authCache._deviceSessionCache.Where(x => x.PersonId == deviceSession.PersonId && x.BrowserId == deviceSession.BrowserId && x.IsTrusted == true && x.IsDeleted == false).FirstOrDefault();
+            if (deviceSessionAuth == null)
             {
-                BrowserId = Guid.NewGuid().ToString().Substring(0, 31).Replace("-", ""),
-                JwtToken = token.Headers["Authorization"].ToString().Replace("Bearer ", ""),
-                DateTime = DateTime.UtcNow,
-                ExpiryTime = DateTime.UtcNow.AddHours(6),
-            };
-            _authCache._browserCache.Add(browser);
-            return browser.BrowserId;
-        }
-        return "";
-    }
-    public async Task<bool> VerifyBrowserId(HttpRequest token)
-    {
-        var jwtToken = token.Headers["Authorization"].ToString().Replace("Bearer ", "");
-        var browserId = token.Headers["X-Browser-Id"].ToString();
-        var browserData = _authCache._browserCache.FirstOrDefault(x => x.BrowserId == browserId);
-        if(browserData != null)
-        {
-            if(browserData.ExpiryTime > DateTime.UtcNow  && browserData.JwtToken == jwtToken) return true;
-            else if(browserData.ExpiryTime < DateTime.UtcNow && browserData.JwtToken == jwtToken)
-            {
-                _authCache._browserCache.Remove(browserData);
-                var newBrowserId = AssignBrowserId(token);
-                var user = GetUserFromToken(jwtToken) ?? new GetUserDto();
-                await _realtimeNotificationService.NotifyAll("RefreshedBrowserId", user.Id, new{ 
-                    BrowserId = newBrowserId
-                });
-                return true;
+                var deviceSessionCheck = await _deviceSessionService.GetDeviceSession(x => x.PersonId == deviceSession.PersonId && x.BrowserId == deviceSession.BrowserId);
+                if (deviceSessionCheck != null) return true;
+                return false;
             }
         }
         return false;
     }
-    public async Task RefreshBrowserId(CancellationToken cancellationToken)
-    {
-        while (true)
-        {
-            var data = _authCache._browserCache.Where(x => x.ExpiryTime < DateTime.UtcNow).ToList();
-            if(data != null)
-            {
-                _authCache._browserCache.RemoveAll(x => x.ExpiryTime < DateTime.UtcNow);
-            }
-            await Task.Delay(TimeSpan.FromMinutes(3), cancellationToken);
-        }
-    }
-    public GetAuthControlInfoDto? GetUserData(HttpRequest token)
+    public GetAuthControlInfoDto? GetUserData(HttpRequest token, string? jwtToken)
     {
         var data = token.Headers["Authorization"].ToString().Replace("Bearer ", "");
         var tokenHandler = new JwtSecurityTokenHandler();
@@ -301,26 +230,36 @@ public class JWTAuthentication : Controller, IJWTAuthentication
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
         };
-        var user = tokenHandler.ValidateToken(data, validationParameters, out _).Claims;
-        var timeStamp = DateTime.Parse(user.First(x => x.Type == "TimeStamp").Value);
-        if(timeStamp.AddDays(1) < DateTime.Now) return null;
-        return new GetAuthControlInfoDto
+        try
         {
-            AuthorizationCode = user.First(x => x.Type == "AuthorizationCode")?.Value,
-            SessionId = user.First(x => x.Type == "SessionId")?.Value,
-            BrowserId = user.First(x => x.Type == "BrowserId")?.Value,
-            PersonId = int.Parse(user.First(x => x.Type == "PersonId").Value),
-            DeviceName = user.First(x => x.Type == "DeviceName")?.Value,
-            BrowserName = user.First(x => x.Type == "BrowserName")?.Value,
-            BrowserVersion = user.First(x => x.Type == "BrowserVersion")?.Value,
-            OperatingSystem = user.First(x => x.Type == "OperatingSystem")?.Value,
-            DeviceType = user.First(x => x.Type == "DeviceType")?.Value,
-            DeviceModel = user.First(x => x.Type == "DeviceModel")?.Value,
-            IPAddress = user.First(x => x.Type == "IPAddress")?.Value,
-            CountryCode = user.First(x => x.Type == "CountryCode")?.Value,
-            CreatedAt = DateTime.UtcNow,
-            LastSeen = DateTime.UtcNow,
-        };
+            var user = tokenHandler.ValidateToken(data, validationParameters, out _).Claims;
+            var timeStamp = DateTime.Parse(user.First(x => x.Type == "TimeStamp").Value);
+            if (timeStamp.AddDays(1) < DateTime.Now) return null;
+            return new GetAuthControlInfoDto
+            {
+                Id = int.Parse(user.First(x => x.Type == "UserId").Value),
+                PersonId = int.Parse(user.First(x => x.Type == "PersonId").Value),
+                UserName = user.First(x => x.Type == "UserName").Value,
+                RoleName = user.First(x => x.Type == "RoleName").Value,
+                AuthorizationCode = user.First(x => x.Type == "AuthorizationCode").Value,
+                SessionId = user.First(x => x.Type == "SessionId").Value,
+                BrowserId = user.First(x => x.Type == "BrowserId").Value,
+                DeviceName = user.First(x => x.Type == "DeviceName")?.Value,
+                BrowserName = user.First(x => x.Type == "BrowserName")?.Value,
+                BrowserVersion = user.First(x => x.Type == "BrowserVersion")?.Value,
+                OperatingSystem = user.First(x => x.Type == "OperatingSystem")?.Value,
+                DeviceType = user.First(x => x.Type == "DeviceType")?.Value,
+                DeviceModel = user.First(x => x.Type == "DeviceModel")?.Value,
+                IPAddress = user.First(x => x.Type == "IPAddress")?.Value,
+                CountryCode = user.First(x => x.Type == "CountryCode")?.Value,
+                CreatedAt = DateTime.UtcNow,
+                LastSeen = DateTime.UtcNow,
+            };
+        }
+        catch
+        {
+            return null;
+        }
     }
 }
 public static class ClaimsPrincipalExtensions

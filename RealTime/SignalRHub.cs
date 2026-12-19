@@ -61,7 +61,7 @@ public class HomeSecurityHub : Hub
     }
     public async Task AddPersonRole(string token)
     {
-        var user = _jwtAuthentication.GetUserFromToken(token);
+        var user = await _jwtAuthentication.GetUserFromToken(token);
         if(user != null){
             var auth = await _authControl.GetAuthDetails(user.PersonId, user.AuthorizationCode);
             if(auth.Status != false){
@@ -72,7 +72,7 @@ public class HomeSecurityHub : Hub
     }
     public async Task Logout(string token)
     {
-        var user = _jwtAuthentication.GetUserFromToken(token);
+        var user = await _jwtAuthentication.GetUserFromToken(token);
         if(user != null){
             var auth = await _authControl.GetAuthDetails(user.PersonId, user.AuthorizationCode);
             if(auth.Status != false){
@@ -83,7 +83,7 @@ public class HomeSecurityHub : Hub
     }
     public async Task LogOutAllUsers(string token)
     {
-        var user = _jwtAuthentication.GetUserFromToken(token);
+        var user = await _jwtAuthentication.GetUserFromToken(token);
         if(user != null){
             var auth = await _authControl.GetAuthDetails(user.PersonId, user.AuthorizationCode);
             if(auth.Status != false){
@@ -95,7 +95,7 @@ public class HomeSecurityHub : Hub
     }
     public async Task LogOutPersonId(string token, int personId)
     {
-        var user = _jwtAuthentication.GetUserFromToken(token);
+        var user = await _jwtAuthentication.GetUserFromToken(token);
         if(user != null){
             var auth = await _authControl.GetAuthDetails(user.PersonId, user.AuthorizationCode);
             if(auth.Status != false){
@@ -126,7 +126,7 @@ public class HomeSecurityHub : Hub
         {
             WriteIndented = true
         }));
-        var user = _jwtAuthentication.GetUserFromToken(token);
+        var user = await _jwtAuthentication.GetUserFromToken(token);
         if (user != null)
         {
             var auth = await _authControl.GetAuthDetails(user.PersonId, user.AuthorizationCode);
@@ -140,7 +140,7 @@ public class HomeSecurityHub : Hub
         {
             WriteIndented = true
         }));
-        var user = _jwtAuthentication.GetUserFromToken(token);
+        var user = await _jwtAuthentication.GetUserFromToken(token);
         if (user != null)
         {
             var auth = await _authControl.GetAuthDetails(user.PersonId, user.AuthorizationCode);
@@ -154,7 +154,7 @@ public class HomeSecurityHub : Hub
         {
             WriteIndented = true
         }));
-        var user = _jwtAuthentication.GetUserFromToken(token);
+        var user = await _jwtAuthentication.GetUserFromToken(token);
         if (user != null)
         {
             var auth = await _authControl.GetAuthDetails(user.PersonId, user.AuthorizationCode);

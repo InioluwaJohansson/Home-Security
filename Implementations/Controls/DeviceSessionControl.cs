@@ -24,6 +24,16 @@ public class DeviceSessionControl : IDeviceSessionControl
         }
         return _authControl.AuthFaliure();
     }
+    public async Task<BaseResponse> RevokeDeviceSession(GetAuthControlInfoDto getAuthControlInfoDto, string sessionId)
+    {
+        var auth = await _authControl.GetAuthDetails(getAuthControlInfoDto.PersonId, getAuthControlInfoDto.AuthorizationCode);
+        if (auth.Status != false)
+        {
+            var deviceSession = await _deviceSessionService.RevokeDeviceSession(sessionId, auth.Id);
+            return deviceSession;
+        }
+        return _authControl.AuthFaliure();
+    }
     public async Task<DeviceSessionsResponseModel> GetDeviceSessionByPerson(GetAuthControlInfoDto getAuthControlInfoDto)
     {
         var auth = await _authControl.GetAuthDetails(getAuthControlInfoDto.PersonId, getAuthControlInfoDto.AuthorizationCode);

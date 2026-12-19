@@ -9,5 +9,8 @@ public class GetAuthControlDto : BaseResponse
 }
 public class GetAuthControlInfoDto : GetDeviceSessionDto
 {
+    public string UserName { get; set; }
+    public string RoleName { get; set; }
+    public Role Role { get; set; }
     public string AuthorizationCode { get; set; }
 }
